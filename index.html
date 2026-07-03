@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#14120F">
+<title>NeedNear v2.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== CSS VARIABLES ===== */
+:root{
+  --ink:#14120F; --ink-2:#1C1914; --ink-3:#262119; --ink-4:#3A3428;
+  --cream:#F4EEE2; --cream-dim:#C9C1AE; --cream-mid:#A89E8C;
+  --flare:#FF5722; --flare-dim:#FF8A5C; --flare-soft:rgba(255,87,34,0.15);
+  --line:rgba(244,238,226,0.10); --line-strong:rgba(244,238,226,0.18);
+  --success:#63A12A; --success-dim:#A6D77A; --success-soft:rgba(99,153,34,0.15);
+  --danger:#E24B4A; --danger-dim:#F09595; --danger-soft:rgba(224,75,74,0.12);
+  --info:#378ADD; --info-soft:rgba(55,138,221,0.15);
+  --warning:#EF9F27; --warning-soft:rgba(239,159,39,0.15);
+  --font:'Inter',system-ui,-apple-system,sans-serif;
+  --radius:18px; --radius-sm:12px; --radius-xs:8px;
+  --shadow:0 20px 60px rgba(0,0,0,0.35); --shadow-sm:0 4px 16px rgba(0,0,0,0.2);
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { height:100%; overflow:hidden; background:var(--ink); font-family:var(--font); color:var(--cream); -webkit-font-smoothing:antialiased; }
+button, input, textarea, select { font-family:inherit; color:inherit; }
+button { border:none; background:none; cursor:pointer; touch-action:manipulation; user-select:none; -webkit-tap-highlight-color:transparent; }
+input, textarea, select { outline:none; border:none; background:transparent; }
+img { display:block; max-width:100%; }
+a { color:var(--flare); text-decoration:none; }
+ul,ol { list-style:none; }
+
+/* ===== LAYOUT ===== */
+#app { position:fixed; inset:0; display:flex; flex-direction:column; max-width:480px; margin:0 auto; background:var(--ink-2); }
+#map { flex:1; width:100%; background:#0f0e0b; z-index:1; }
+.screen { position:fixed; inset:0; top:56px; bottom:72px; overflow-y:auto; padding:16px; display:none; z-index:10; background:var(--ink-2); }
+.screen.active { display:block; }
+
+/* ===== TOPBAR ===== */
+#topbar { position:fixed; top:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; height:56px; padding:8px 12px; display:flex; align-items:center; gap:8px; z-index:100; background:linear-gradient(180deg, rgba(20,18,15,0.95) 0%, rgba(20,18,15,0.6) 100%); pointer-events:none; }
+#topbar > * { pointer-events:auto; }
+#topbar .logo { font-weight:800; font-size:18px; color:var(--flare); letter-spacing:-0.5px; flex-shrink:0; }
+#topbar .searchWrap { flex:1; position:relative; }
+#topbar .searchWrap input { width:100%; height:40px; border-radius:20px; background:rgba(244,238,226,0.08); border:1px solid var(--line); padding:0 36px 0 14px; font-size:14px; color:var(--cream); transition:all .2s; }
+#topbar .searchWrap input:focus { background:rgba(244,238,226,0.12); border-color:var(--line-strong); }
+#topbar .searchWrap input::placeholder { color:var(--cream-mid); }
+#topbar .searchWrap .searchClear { position:absolute; right:10px; top:50%; transform:translateY(-50%); width:20px; height:20px; border-radius:50%; background:rgba(244,238,226,0.15); color:var(--cream-dim); font-size:12px; display:none; align-items:center; justify-content:center; }
+#topbar .searchWrap .searchClear.visible { display:flex; }
+#topbar .searchWrap .searchCount { position:absolute; right:36px; top:50%; transform:translateY(-50%); font-size:11px; color:var(--flare-dim); font-weight:600; display:none; }
+#topbar .searchWrap .searchCount.visible { display:block; }
+#topbar .avatarBtn { width:36px; height:36px; border-radius:50%; overflow:hidden; border:2px solid var(--line-strong); flex-shrink:0; cursor:pointer; }
+#topbar .avatarBtn img { width:100%; height:100%; object-fit:cover; }
+
+/* ===== SEARCH OVERLAY ===== */
+#searchOverlay { position:fixed; inset:0; z-index:200; background:var(--ink-2); display:none; flex-direction:column; }
+#searchOverlay.active { display:flex; }
+#searchOverlay .searchHeader { height:56px; padding:8px 12px; display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--line); }
+#searchOverlay .searchHeader input { flex:1; height:40px; border-radius:20px; background:rgba(244,238,226,0.08); border:1px solid var(--line); padding:0 14px; font-size:15px; color:var(--cream); }
+#searchOverlay .searchHeader .backBtn { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(244,238,226,0.08); color:var(--cream); font-size:18px; }
+#searchOverlay .searchResults { flex:1; overflow-y:auto; padding:12px; }
+#searchOverlay .searchResults .resultItem { padding:12px; border-radius:var(--radius-sm); background:var(--ink-3); margin-bottom:8px; border:1px solid var(--line); cursor:pointer; transition:background .15s; }
+#searchOverlay .searchResults .resultItem:hover { background:var(--ink-4); }
+#searchOverlay .searchResults .resultItem .rTitle { font-weight:600; font-size:14px; color:var(--cream); }
+#searchOverlay .searchResults .resultItem .rMeta { font-size:12px; color:var(--cream-mid); margin-top:4px; }
+#searchOverlay .searchResults .emptyState { text-align:center; padding:40px 20px; color:var(--cream-mid); font-size:14px; }
+
+/* ===== RADIUS PILL & RECENTER ===== */
+#radiuspill { position:fixed; top:68px; left:50%; transform:translateX(-50%); z-index:90; background:rgba(20,18,15,0.85); backdrop-filter:blur(12px); border:1px solid var(--line); border-radius:20px; padding:6px 14px; font-size:12px; font-weight:600; color:var(--cream-dim); pointer-events:none; }
+#recenter { position:fixed; bottom:88px; right:12px; z-index:90; width:44px; height:44px; border-radius:50%; background:var(--ink-3); border:1px solid var(--line-strong); color:var(--cream); display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow:var(--shadow-sm); cursor:pointer; transition:transform .15s; }
+#recenter:active { transform:scale(0.92); }
+#no-markers { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:80; text-align:center; padding:24px; max-width:280px; display:none; }
+#no-markers .nmIcon { font-size:48px; margin-bottom:12px; opacity:0.6; }
+#no-markers .nmTitle { font-weight:700; font-size:16px; color:var(--cream-dim); margin-bottom:6px; }
+#no-markers .nmSub { font-size:13px; color:var(--cream-mid); line-height:1.5; }
+
+/* ===== FAB ===== */
+#fab { position:fixed; bottom:88px; left:50%; transform:translateX(-50%); z-index:100; width:56px; height:56px; border-radius:50%; background:var(--flare); color:#fff; display:flex; align-items:center; justify-content:center; font-size:28px; box-shadow:0 8px 24px rgba(255,87,34,0.35); cursor:pointer; transition:transform .2s, background .2s; }
+#fab:active { transform:translateX(-50%) scale(0.9); }
+#fab.pulse { animation:fabPulse 2s infinite; }
+@keyframes fabPulse { 0%,100%{ box-shadow:0 8px 24px rgba(255,87,34,0.35); } 50%{ box-shadow:0 8px 32px rgba(255,87,34,0.6); } }
+
+/* ===== NAVBAR ===== */
+#navbar { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; height:72px; background:var(--ink-2); border-top:1px solid var(--line); display:flex; align-items:center; justify-content:space-around; z-index:100; padding:0 8px; }
+#navbar .navItem { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; height:100%; color:var(--cream-mid); font-size:11px; font-weight:500; cursor:pointer; position:relative; transition:color .2s; }
+#navbar .navItem.active { color:var(--flare); }
+#navbar .navItem .navIcon { font-size:22px; line-height:1; }
+#navbar .navItem .navBadge { position:absolute; top:6px; right:calc(50% - 18px); min-width:16px; height:16px; border-radius:8px; background:var(--danger); color:#fff; font-size:10px; font-weight:700; display:none; align-items:center; justify-content:center; padding:0 4px; }
+#navbar .navItem .navBadge.visible { display:flex; }
+
+/* ===== FILTERS ===== */
+#filterBar { display:flex; gap:8px; overflow-x:auto; padding:4px 0 12px; scrollbar-width:none; }
+#filterBar::-webkit-scrollbar { display:none; }
+#filterBar .fChip { flex-shrink:0; padding:6px 12px; border-radius:20px; background:var(--ink-3); border:1px solid var(--line); font-size:12px; font-weight:500; color:var(--cream-dim); cursor:pointer; display:flex; align-items:center; gap:6px; transition:all .15s; }
+#filterBar .fChip.active { background:var(--flare-soft); border-color:var(--flare); color:var(--flare); }
+#filterBar .fChip .fDot { width:8px; height:8px; border-radius:50%; }
+
+/* ===== REQUEST CARDS ===== */
+.reqCard { background:var(--ink-3); border:1px solid var(--line); border-radius:var(--radius-sm); padding:14px; margin-bottom:10px; cursor:pointer; transition:all .15s; position:relative; overflow:hidden; }
+.reqCard:hover { border-color:var(--line-strong); transform:translateY(-1px); }
+.reqCard .urgentBadge { position:absolute; top:10px; right:10px; background:var(--danger-soft); color:var(--danger); font-size:10px; font-weight:700; padding:3px 8px; border-radius:12px; text-transform:uppercase; letter-spacing:0.5px; }
+.reqCard .urgentPulse { position:absolute; top:10px; right:10px; width:8px; height:8px; border-radius:50%; background:var(--danger); animation:urgentPulse 1.5s infinite; }
+@keyframes urgentPulse { 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:0.5; transform:scale(1.6); } }
+@keyframes spin { to { transform:rotate(360deg); } }
+.reqCard .reqHeader { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.reqCard .reqHeader img { width:40px; height:40px; border-radius:50%; object-fit:cover; border:1px solid var(--line); }
+.reqCard .reqHeader .reqMeta { flex:1; min-width:0; }
+.reqCard .reqHeader .reqMeta .reqName { font-weight:600; font-size:14px; color:var(--cream); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.reqCard .reqHeader .reqMeta .reqTime { font-size:12px; color:var(--cream-mid); }
+.reqCard .reqCat { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600; margin-bottom:6px; }
+.reqCard .reqTitle { font-weight:700; font-size:16px; color:var(--cream); line-height:1.3; margin-bottom:4px; }
+.reqCard .reqSub { font-size:13px; color:var(--cream-dim); line-height:1.4; margin-bottom:10px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.reqCard .reqFooter { display:flex; align-items:center; justify-content:space-between; }
+.reqCard .reqPrice { font-weight:700; font-size:15px; color:var(--flare); }
+.reqCard .reqDist { font-size:12px; color:var(--cream-mid); display:flex; align-items:center; gap:4px; }
+.reqCard .reqStatus { font-size:11px; font-weight:700; padding:3px 10px; border-radius:12px; text-transform:uppercase; }
+.reqStatus.open { background:var(--warning-soft); color:var(--warning); }
+.reqStatus.accepted { background:var(--info-soft); color:var(--info); }
+.reqStatus.en_route { background:rgba(127,119,221,0.15); color:#7F77DD; }
+.reqStatus.arrived { background:var(--success-soft); color:var(--success); }
+.reqStatus.working { background:var(--success-soft); color:var(--success); }
+.reqStatus.done { background:rgba(99,153,34,0.15); color:var(--success-dim); }
+.reqStatus.cancelled { background:var(--danger-soft); color:var(--danger); }
+
+/* ===== MY REQUEST CARDS ===== */
+.myReqCard { background:var(--ink-3); border:1px solid var(--line); border-radius:var(--radius-sm); padding:14px; margin-bottom:10px; }
+.myReqCard .myReqTop { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
+.myReqCard .myReqTitle { font-weight:700; font-size:15px; color:var(--cream); }
+.myReqCard .myReqStatus { font-size:11px; font-weight:700; padding:3px 10px; border-radius:12px; }
+.myReqCard .myReqMeta { font-size:12px; color:var(--cream-mid); margin-bottom:10px; }
+.myReqCard .myReqActions { display:flex; gap:8px; flex-wrap:wrap; }
+.myReqCard .myReqActions button { padding:8px 14px; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer; transition:all .15s; }
+.myReqCard .myReqActions .btnPrimary { background:var(--flare); color:#fff; }
+.myReqCard .myReqActions .btnSecondary { background:var(--ink-4); color:var(--cream); border:1px solid var(--line); }
+.myReqCard .myReqActions .btnDanger { background:var(--danger-soft); color:var(--danger); border:1px solid var(--danger); }
+
+/* ===== CHAT LIST ===== */
+.chatItem { display:flex; align-items:center; gap:12px; padding:12px; border-radius:var(--radius-sm); background:var(--ink-3); border:1px solid var(--line); margin-bottom:8px; cursor:pointer; transition:all .15s; }
+.chatItem:hover { background:var(--ink-4); }
+.chatItem img { width:48px; height:48px; border-radius:50%; object-fit:cover; border:1px solid var(--line); }
+.chatItem .chatBody { flex:1; min-width:0; }
+.chatItem .chatBody .chatName { font-weight:600; font-size:14px; color:var(--cream); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chatItem .chatBody .chatPreview { font-size:12px; color:var(--cream-mid); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+.chatItem .chatRight { text-align:right; flex-shrink:0; }
+.chatItem .chatRight .chatTime { font-size:11px; color:var(--cream-mid); }
+.chatItem .chatRight .chatBadge { display:inline-block; min-width:18px; height:18px; border-radius:9px; background:var(--flare); color:#fff; font-size:10px; font-weight:700; text-align:center; line-height:18px; margin-top:4px; padding:0 5px; }
+
+/* ===== PROFILE ===== */
+#profileScreen .profHeader { display:flex; flex-direction:column; align-items:center; padding:20px 0; }
+#profileScreen .profHeader img { width:80px; height:80px; border-radius:50%; object-fit:cover; border:3px solid var(--line-strong); margin-bottom:12px; }
+#profileScreen .profHeader .profName { font-weight:700; font-size:20px; color:var(--cream); }
+#profileScreen .profHeader .profEmail { font-size:13px; color:var(--cream-mid); margin-top:2px; }
+#profileScreen .profHeader .profRating { display:flex; align-items:center; gap:6px; margin-top:8px; font-size:14px; color:var(--warning); }
+#profileScreen .profStats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:20px; }
+#profileScreen .profStats .statBox { background:var(--ink-3); border:1px solid var(--line); border-radius:var(--radius-sm); padding:14px; text-align:center; }
+#profileScreen .profStats .statBox .statNum { font-weight:700; font-size:20px; color:var(--flare); }
+#profileScreen .profStats .statBox .statLabel { font-size:12px; color:var(--cream-mid); margin-top:4px; }
+#profileScreen .profMenu { display:flex; flex-direction:column; gap:8px; }
+#profileScreen .profMenu .menuItem { display:flex; align-items:center; gap:12px; padding:14px; background:var(--ink-3); border:1px solid var(--line); border-radius:var(--radius-sm); cursor:pointer; transition:all .15s; }
+#profileScreen .profMenu .menuItem:hover { background:var(--ink-4); }
+#profileScreen .profMenu .menuItem .menuIcon { font-size:20px; width:24px; text-align:center; }
+#profileScreen .profMenu .menuItem .menuText { flex:1; font-weight:500; font-size:14px; color:var(--cream); }
+#profileScreen .profMenu .menuItem .menuArrow { font-size:18px; color:var(--cream-mid); }
+
+/* ===== BOTTOM SHEET ===== */
+#sheet-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:150; opacity:0; pointer-events:none; transition:opacity .3s; }
+#sheet-backdrop.open { opacity:1; pointer-events:auto; }
+#sheet { position:fixed; left:0; right:0; bottom:0; max-width:480px; margin:0 auto; background:var(--ink-2); border-top:1px solid var(--line-strong); border-radius:24px 24px 0 0; z-index:160; transform:translateY(100%); transition:transform .35s cubic-bezier(0.16,1,0.3,1); max-height:80vh; display:flex; flex-direction:column; }
+#sheet.open { transform:translateY(0); }
+#sheet .sheetHandle { width:36px; height:4px; border-radius:2px; background:var(--ink-4); margin:10px auto; flex-shrink:0; }
+#sheet .sheetScroll { flex:1; overflow-y:auto; padding:0 16px 20px; }
+#sheet .sheetClose { position:absolute; top:8px; right:12px; width:32px; height:32px; border-radius:50%; background:var(--ink-3); border:1px solid var(--line); color:var(--cream); display:flex; align-items:center; justify-content:center; font-size:18px; cursor:pointer; z-index:5; }
+#sheet .sheetHead { display:flex; gap:12px; margin-bottom:14px; }
+#sheet .sheetHead img { width:48px; height:48px; border-radius:50%; object-fit:cover; border:1px solid var(--line); }
+#sheet .sheetHead .sheetMeta { flex:1; }
+#sheet .sheetHead .sheetMeta .sheetName { font-weight:700; font-size:16px; color:var(--cream); }
+#sheet .sheetHead .sheetMeta .sheetTime { font-size:12px; color:var(--cream-mid); }
+#sheet .sheetTitle { font-weight:800; font-size:22px; color:var(--cream); line-height:1.2; margin-bottom:6px; }
+#sheet .sheetSub { font-size:14px; color:var(--cream-dim); line-height:1.5; margin-bottom:14px; }
+#sheet .sheetPrice { font-weight:700; font-size:24px; color:var(--flare); margin-bottom:6px; }
+#sheet .sheetExtra { font-size:13px; color:var(--cream-mid); margin-bottom:14px; padding:10px; background:var(--ink-3); border-radius:var(--radius-xs); border:1px solid var(--line); }
+#sheet .sheetTags { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+#sheet .sheetTags .tag { padding:4px 10px; border-radius:10px; font-size:11px; font-weight:600; background:var(--ink-3); border:1px solid var(--line); color:var(--cream-dim); }
+#sheet .sheetTags .tag.urgent { background:var(--danger-soft); color:var(--danger); border-color:var(--danger); }
+#sheet .sheetStatus { margin-bottom:16px; }
+#sheet .sheetStatus .stLabel { font-size:11px; font-weight:700; text-transform:uppercase; color:var(--cream-mid); margin-bottom:8px; letter-spacing:0.5px; }
+#sheet .sheetStatus .stTimeline { display:flex; align-items:center; gap:4px; }
+#sheet .sheetStatus .stDot { width:10px; height:10px; border-radius:50%; background:var(--ink-4); border:2px solid var(--ink-4); flex-shrink:0; transition:all .2s; }
+#sheet .sheetStatus .stDot.active { background:var(--flare); border-color:var(--flare); box-shadow:0 0 8px rgba(255,87,34,0.4); }
+#sheet .sheetStatus .stDot.done { background:var(--success); border-color:var(--success); }
+#sheet .sheetStatus .stLine { flex:1; height:2px; background:var(--ink-4); border-radius:1px; }
+#sheet .sheetStatus .stLine.done { background:var(--success); }
+#sheet .sheetOtp { background:var(--ink-3); border:1px solid var(--line-strong); border-radius:var(--radius-sm); padding:14px; text-align:center; margin-bottom:16px; }
+#sheet .sheetOtp .otpLabel { font-size:12px; color:var(--cream-mid); margin-bottom:6px; }
+#sheet .sheetOtp .otpCode { font-family:ui-monospace, monospace; font-size:28px; font-weight:800; color:var(--flare); letter-spacing:4px; }
+#sheet .sheetOtp .otpHint { font-size:11px; color:var(--cream-mid); margin-top:6px; }
+#sheet .sheetActions { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+#sheet .sheetActions button { flex:1; min-width:120px; padding:12px; border-radius:var(--radius-sm); font-size:14px; font-weight:700; cursor:pointer; transition:all .15s; display:flex; align-items:center; justify-content:center; gap:6px; }
+#sheet .sheetActions .btnPrimary { background:var(--flare); color:#fff; }
+#sheet .sheetActions .btnSecondary { background:var(--ink-4); color:var(--cream); border:1px solid var(--line); }
+#sheet .sheetActions .btnSuccess { background:var(--success); color:#fff; }
+#sheet .sheetActions .btnDanger { background:var(--danger-soft); color:var(--danger); border:1px solid var(--danger); }
+#sheet .sheetActions .btnSOS { background:var(--danger); color:#fff; font-size:12px; padding:8px 14px; flex:0 0 auto; }
+#sheet .sheetNav { display:flex; gap:8px; margin-bottom:16px; }
+#sheet .sheetNav button { flex:1; padding:10px; border-radius:var(--radius-sm); font-size:13px; font-weight:600; background:var(--ink-3); color:var(--cream); border:1px solid var(--line); cursor:pointer; }
+#sheet .sheetHelper { display:flex; align-items:center; gap:10px; padding:12px; background:var(--ink-3); border-radius:var(--radius-sm); border:1px solid var(--line); margin-bottom:14px; }
+#sheet .sheetHelper img { width:40px; height:40px; border-radius:50%; object-fit:cover; }
+#sheet .sheetHelper .hhName { font-weight:600; font-size:14px; color:var(--cream); }
+#sheet .sheetHelper .hhMeta { font-size:12px; color:var(--cream-mid); }
+#sheet .sheetHelper .hhBadge { margin-left:auto; font-size:10px; font-weight:700; padding:3px 8px; border-radius:10px; background:var(--warning-soft); color:var(--warning); }
+
+/* ===== COMPOSER ===== */
+#composerWrap { position:fixed; inset:0; z-index:200; background:var(--ink-2); display:none; flex-direction:column; }
+#composerWrap.active { display:flex; }
+#composerWrap .compHeader { height:56px; padding:0 12px; display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--line); }
+#composerWrap .compHeader .backBtn { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--ink-3); color:var(--cream); font-size:18px; cursor:pointer; }
+#composerWrap .compHeader .compTitle { flex:1; font-weight:700; font-size:16px; color:var(--cream); }
+#composerWrap .compBody { flex:1; overflow-y:auto; padding:16px; }
+#composerWrap .compBody .fieldLabel { font-size:12px; font-weight:600; color:var(--cream-mid); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; }
+#composerWrap .compBody .field { margin-bottom:16px; }
+#composerWrap .compBody .field input, #composerWrap .compBody .field textarea, #composerWrap .compBody .field select { width:100%; background:var(--ink-3); border:1px solid var(--line); border-radius:var(--radius-xs); padding:12px 14px; font-size:15px; color:var(--cream); transition:border-color .2s; }
+#composerWrap .compBody .field input:focus, #composerWrap .compBody .field textarea:focus, #composerWrap .compBody .field select:focus { border-color:var(--line-strong); }
+#composerWrap .compBody .field textarea { min-height:100px; resize:vertical; }
+#composerWrap .compBody .field .priceRow { display:flex; align-items:center; gap:8px; }
+#composerWrap .compBody .field .priceRow select { width:80px; flex-shrink:0; }
+#composerWrap .compBody .field .priceRow input { flex:1; }
+#composerWrap .compBody .field .urgentRow { display:flex; align-items:center; gap:10px; cursor:pointer; padding:10px; background:var(--ink-3); border-radius:var(--radius-xs); border:1px solid var(--line); }
+#composerWrap .compBody .field .urgentRow input { width:18px; height:18px; accent-color:var(--danger); }
+#composerWrap .compBody .field .urgentRow label { font-size:14px; font-weight:600; color:var(--danger); cursor:pointer; }
+#composerWrap .compFooter { padding:12px 16px 24px; border-top:1px solid var(--line); }
+#composerWrap .compFooter .btnPrimary { width:100%; padding:14px; border-radius:var(--radius-sm); background:var(--flare); color:#fff; font-size:16px; font-weight:700; cursor:pointer; transition:background .2s; }
+#composerWrap .compFooter .btnPrimary:active { background:#E64A19; }
+
+/* ===== OFFER COMPOSER ===== */
+#offerWrap { position:fixed; inset:0; z-index:200; background:var(--ink-2); display:none; flex-direction:column; }
+#offerWrap.active { display:flex; }
+#offerWrap .offerHeader { height:56px; padding:0 12px; display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--line); }
+#offerWrap .offerHeader .backBtn { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--ink-3); color:var(--cream); font-size:18px; cursor:pointer; }
+#offerWrap .offerHeader .offerTitle { flex:1; font-weight:700; font-size:16px; color:var(--cream); }
+#offerWrap .offerBody { flex:1; overflow-y:auto; padding:16px; }
+#offerWrap .offerBody .offerReq { background:var(--ink-3); border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px; margin-bottom:16px; }
+#offerWrap .offerBody .offerReq .orTitle { font-weight:700; font-size:15px; color:var(--cream); margin-bottom:4px; }
+#offerWrap .offerBody .offerReq .orSub { font-size:13px; color:var(--cream-mid); }
+#offerWrap .offerBody .fieldLabel { font-size:12px; font-weight:600; color:var(--cream-mid); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; }
+#offerWrap .offerBody .field { margin-bottom:16px; }
+#offerWrap .offerBody .field input, #offerWrap .offerBody .field textarea { width:100%; background:var(--ink-3); border:1px solid var(--line); border-radius:var(--radius-xs); padding:12px 14px; font-size:15px; color:var(--cream); }
+#offerWrap .offerBody .field textarea { min-height:80px; resize:vertical; }
+#offerWrap .offerFooter { padding:12px 16px 24px; border-top:1px solid var(--line); }
+#offerWrap .offerFooter .btnPrimary { width:100%; padding:14px; border-radius:var(--radius-sm); background:var(--flare); color:#fff; font-size:16px; font-weight:700; cursor:pointer; }
+#offerWrap .offerOtp { background:var(--ink-3); border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px; margin-bottom:16px; text-align:center; }
+#offerWrap .offerOtp .otpLabel { font-size:12px; color:var(--cream-mid); margin-bottom:6px; }
+#offerWrap .offerOtp .otpCode { font-family:ui-monospace, monospace; font-size:24px; font-weight:800; color:var(--flare); letter-spacing:3px; }
+#offerWrap .offerOtp .otpHint { font-size:11px; color:var(--cream-mid); margin-top:6px; }
+#offerWrap .otpVerify { display:flex; gap:8px; margin-bottom:16px; }
+#offerWrap .otpVerify input { flex:1; text-align:center; letter-spacing:8px; font-size:20px; font-weight:700; background:var(--ink-3); border:1px solid var(--line); border-radius:var(--radius-xs); padding:12px; color:var(--cream); }
+#offerWrap .otpVerify button { padding:12px 20px; border-radius:var(--radius-xs); background:var(--success); color:#fff; font-weight:700; cursor:pointer; }
+
+/* ===== THREAD OVERLAY ===== */
+#threadOverlay { position:fixed; inset:0; z-index:200; background:var(--ink-2); display:none; flex-direction:column; }
+#threadOverlay.active { display:flex; }
+#threadOverlay .threadHeader { height:56px; padding:0 12px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--line); background:var(--ink-2); }
+#threadOverlay .threadHeader .backBtn { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--ink-3); color:var(--cream); font-size:18px; cursor:pointer; }
+#threadOverlay .threadHeader .threadInfo { flex:1; min-width:0; }
+#threadOverlay .threadHeader .threadInfo .threadName { font-weight:700; font-size:15px; color:var(--cream); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#threadOverlay .threadHeader .threadInfo .threadMeta { font-size:12px; color:var(--cream-mid); display:flex; align-items:center; gap:6px; }
+#threadOverlay .threadHeader .threadInfo .threadMeta .threadStars { color:var(--warning); }
+#threadOverlay .threadHeader .threadAvatar { width:36px; height:36px; border-radius:50%; object-fit:cover; border:1px solid var(--line); }
+#threadOverlay .threadBody { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
+#threadOverlay .threadBody .msgBubble { max-width:80%; padding:10px 14px; border-radius:var(--radius-sm); font-size:14px; line-height:1.5; word-wrap:break-word; }
+#threadOverlay .threadBody .msgBubble.me { align-self:flex-end; background:var(--flare); color:#fff; border-bottom-right-radius:4px; }
+#threadOverlay .threadBody .msgBubble.them { align-self:flex-start; background:var(--ink-3); color:var(--cream); border:1px solid var(--line); border-bottom-left-radius:4px; }
+#threadOverlay .threadBody .msgBubble .msgTime { font-size:11px; opacity:0.7; margin-top:4px; text-align:right; }
+#threadOverlay .threadBody .msgSystem { align-self:center; font-size:12px; color:var(--cream-mid); background:var(--ink-3); padding:6px 12px; border-radius:12px; border:1px solid var(--line); margin:4px 0; }
+#threadOverlay .threadFooter { padding:10px 12px 20px; border-top:1px solid var(--line); display:flex; gap:8px; align-items:center; background:var(--ink-2); }
+#threadOverlay .threadFooter input { flex:1; height:44px; background:var(--ink-3); border:1px solid var(--line); border-radius:22px; padding:0 16px; font-size:15px; color:var(--cream); }
+#threadOverlay .threadFooter .sendBtn { width:44px; height:44px; border-radius:50%; background:var(--flare); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; cursor:pointer; flex-shrink:0; transition:transform .15s; }
+#threadOverlay .threadFooter .sendBtn:active { transform:scale(0.9); }
+
+/* ===== LOGIN OVERLAY ===== */
+#login-overlay { position:fixed; inset:0; z-index:500; background:var(--ink); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; }
+#login-overlay .loginLogo { font-size:36px; font-weight:800; color:var(--flare); margin-bottom:8px; letter-spacing:-1px; }
+#login-overlay .loginSub { font-size:15px; color:var(--cream-dim); margin-bottom:32px; }
+#login-overlay .loginVersion { font-size:11px; color:var(--cream-mid); margin-bottom:24px; text-transform:uppercase; letter-spacing:1px; }
+#login-overlay .btnGoogle { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; max-width:280px; padding:14px; border-radius:var(--radius-sm); background:#fff; color:var(--ink); font-size:15px; font-weight:700; cursor:pointer; transition:transform .15s; }
+#login-overlay .btnGoogle:active { transform:scale(0.97); }
+#login-overlay .loginTerms { font-size:12px; color:var(--cream-mid); margin-top:20px; line-height:1.5; }
+#login-overlay .loginError { font-size:13px; color:var(--danger-dim); margin-top:12px; max-width:280px; line-height:1.5; min-height:20px; }
+#login-overlay .btnGoogle:disabled { opacity:0.6; cursor:wait; }
+#login-overlay .btnGoogle .spinner { display:inline-block; width:16px; height:16px; border:2px solid rgba(0,0,0,0.2); border-top-color:var(--ink); border-radius:50%; animation:spin 0.8s linear infinite; }
+
+/* ===== LOCATION OVERLAY ===== */
+#location-overlay { position:fixed; inset:0; z-index:400; background:var(--ink); display:none; flex-direction:column; padding:24px; }
+#location-overlay.active { display:flex; }
+#location-overlay .locLogo { font-size:28px; font-weight:800; color:var(--flare); margin-bottom:8px; }
+#location-overlay .locSub { font-size:14px; color:var(--cream-dim); margin-bottom:24px; line-height:1.5; }
+#location-overlay .locButtons { display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
+#location-overlay .locButtons button { width:100%; padding:14px; border-radius:var(--radius-sm); font-size:15px; font-weight:700; cursor:pointer; transition:all .15s; }
+#location-overlay .locButtons .btnPrimary { background:var(--flare); color:#fff; }
+#location-overlay .locButtons .btnSecondary { background:var(--ink-3); color:var(--cream); border:1px solid var(--line); }
+#location-overlay .locSearch { margin-bottom:16px; }
+#location-overlay .locSearch .locLabel { font-size:12px; font-weight:600; color:var(--cream-mid); text-transform:uppercase; margin-bottom:6px; }
+#location-overlay .locSearch .locInputWrap { display:flex; gap:8px; }
+#location-overlay .locSearch .locInputWrap input { flex:1; height:44px; background:var(--ink-3); border:1px solid var(--line); border-radius:var(--radius-xs); padding:0 12px; font-size:14px; color:var(--cream); }
+#location-overlay .locSearch .locInputWrap .btnSearch { padding:0 16px; height:44px; border-radius:var(--radius-xs); background:var(--ink-4); color:var(--cream); font-weight:600; border:1px solid var(--line); cursor:pointer; }
+#location-overlay .locResults { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+#location-overlay .locResults .locItem { padding:12px; background:var(--ink-3); border:1px solid var(--line); border-radius:var(--radius-sm); cursor:pointer; transition:all .15s; }
+#location-overlay .locResults .locItem:hover { background:var(--ink-4); }
+#location-overlay .locResults .locItem .locName { font-weight:600; font-size:14px; color:var(--cream); }
+#location-overlay .locResults .locItem .locDetail { font-size:12px; color:var(--cream-mid); margin-top:2px; }
+#location-overlay .locResults .locEmpty { text-align:center; padding:20px; color:var(--cream-mid); font-size:13px; }
+
+/* ===== SETTINGS OVERLAY ===== */
+#settings-overlay { position:fixed; inset:0; z-index:250; background:var(--ink-2); display:none; flex-direction:column; }
+#settings-overlay.active { display:flex; }
+#settings-overlay .setHeader { height:56px; padding:0 12px; display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--line); flex-shrink:0; }
+#settings-overlay .setHeader .backBtn { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--ink-3); color:var(--cream); font-size:18px; cursor:pointer; }
+#settings-overlay .setHeader .setTitle { flex:1; font-weight:700; font-size:16px; color:var(--cream); }
+#settings-overlay .setBody { flex:1; overflow-y:auto; padding:16px; }
+#settings-overlay .setBody .setSection { margin-bottom:24px; }
+#settings-overlay .setBody .setSection .setSecTitle { font-size:12px; font-weight:700; color:var(--cream-mid); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:10px; }
+#settings-overlay .setBody .setSection .setRow { display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--line); }
+#settings-overlay .setBody .setSection .setRow .setRowLabel { font-size:14px; color:var(--cream); }
+#settings-overlay .setBody .setSection .setRow .setRowSub { font-size:12px; color:var(--cream-mid); margin-top:2px; }
+#settings-overlay .setBody .setSection .setRow .setRowLeft { flex:1; }
+#settings-overlay .setBody .setSection .setRow .toggle { width:48px; height:26px; border-radius:13px; background:var(--ink-4); position:relative; cursor:pointer; transition:background .2s; flex-shrink:0; }
+#settings-overlay .setBody .setSection .setRow .toggle.on { background:var(--success); }
+#settings-overlay .setBody .setSection .setRow .toggle .toggleKnob { position:absolute; top:2px; left:2px; width:22px; height:22px; border-radius:50%; background:#fff; transition:transform .2s; box-shadow:0 1px 4px rgba(0,0,0,0.2); }
+#settings-overlay .setBody .setSection .setRow .toggle.on .toggleKnob { transform:translateX(22px); }
+#settings-overlay .setBody .setSection .setRow select, #settings-overlay .setBody .setSection .setRow input { background:var(--ink-3); border:1px solid var(--line); border-radius:var(--radius-xs); padding:8px 12px; font-size:14px; color:var(--cream); min-width:120px; }
+#settings-overlay .setBody .setSection .setRow .setBtn { padding:8px 14px; border-radius:var(--radius-xs); background:var(--ink-4); color:var(--cream); border:1px solid var(--line); font-size:13px; font-weight:600; cursor:pointer; }
+#settings-overlay .setBody .setSection .setRow .setBtn.danger { background:var(--danger-soft); color:var(--danger); border-color:var(--danger); }
+#settings-overlay .setBody .setSection .setAccount { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+#settings-overlay .setBody .setSection .setAccount img { width:56px; height:56px; border-radius:50%; object-fit:cover; border:1px solid var(--line); }
+#settings-overlay .setBody .setSection .setAccount .setAccInfo { flex:1; }
+#settings-overlay .setBody .setSection .setAccount .setAccInfo .setAccName { font-weight:700; font-size:16px; color:var(--cream); }
+#settings-overlay .setBody .setSection .setAccount .setAccInfo .setAccEmail { font-size:13px; color:var(--cream-mid); }
+#settings-overlay .setBody .setSection .setDanger { margin-top:16px; padding-top:16px; border-top:2px solid var(--danger-soft); }
+#settings-overlay .setBody .setSection .setDanger .setSecTitle { color:var(--danger); }
+#settings-overlay .setBody .setSection .setAbout { font-size:13px; color:var(--cream-mid); line-height:1.6; }
+#settings-overlay .setBody .setSection .setAbout a { color:var(--flare); }
+
+/* ===== RATING OVERLAY ===== */
+#rating-overlay { position:fixed; inset:0; z-index:300; background:rgba(0,0,0,0.7); display:none; align-items:center; justify-content:center; padding:20px; }
+#rating-overlay.active { display:flex; }
+#rating-overlay .ratingBox { width:100%; max-width:360px; background:var(--ink-2); border:1px solid var(--line-strong); border-radius:var(--radius); padding:24px; text-align:center; }
+#rating-overlay .ratingBox .ratingTitle { font-weight:700; font-size:18px; color:var(--cream); margin-bottom:6px; }
+#rating-overlay .ratingBox .ratingSub { font-size:13px; color:var(--cream-mid); margin-bottom:16px; }
+#rating-overlay .ratingBox .starsRow { display:flex; justify-content:center; gap:8px; margin-bottom:16px; }
+#rating-overlay .ratingBox .starsRow .star { width:36px; height:36px; cursor:pointer; color:var(--ink-4); transition:color .15s, transform .15s; }
+#rating-overlay .ratingBox .starsRow .star.filled { color:var(--warning); }
+#rating-overlay .ratingBox .starsRow .star:active { transform:scale(0.85); }
+#rating-overlay .ratingBox .starsRow .star svg { width:100%; height:100%; fill:currentColor; stroke:currentColor; }
+#rating-overlay .ratingBox textarea { width:100%; min-height:80px; background:var(--ink-3); border:1px solid var(--line); border-radius:var(--radius-xs); padding:10px; font-size:14px; color:var(--cream); margin-bottom:16px; resize:vertical; }
+#rating-overlay .ratingBox .ratingActions { display:flex; gap:8px; }
+#rating-overlay .ratingBox .ratingActions button { flex:1; padding:12px; border-radius:var(--radius-sm); font-size:14px; font-weight:700; cursor:pointer; }
+#rating-overlay .ratingBox .ratingActions .btnPrimary { background:var(--flare); color:#fff; }
+#rating-overlay .ratingBox .ratingActions .btnSecondary { background:var(--ink-4); color:var(--cream); border:1px solid var(--line); }
+
+/* ===== MANUAL LOC PILL ===== */
+#manual-loc-pill { position:fixed; bottom:88px; left:50%; transform:translateX(-50%) translateY(120%); z-index:180; background:var(--ink-2); border:1px solid var(--line-strong); border-radius:var(--radius); padding:12px 16px; display:flex; align-items:center; gap:12px; box-shadow:var(--shadow); transition:transform .3s cubic-bezier(0.16,1,0.3,1); max-width:90%; }
+#manual-loc-pill.active { transform:translateX(-50%) translateY(0); }
+#manual-loc-pill .pillText { font-size:14px; font-weight:600; color:var(--cream); white-space:nowrap; }
+#manual-loc-pill .pillActions { display:flex; gap:8px; }
+#manual-loc-pill .pillActions button { padding:8px 16px; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; }
+#manual-loc-pill .pillActions .btnYes { background:var(--success); color:#fff; }
+#manual-loc-pill .pillActions .btnNo { background:var(--ink-4); color:var(--cream); border:1px solid var(--line); }
+
+/* ===== TOAST ===== */
+#toast { position:fixed; top:64px; left:50%; transform:translateX(-50%) translateY(-120%); z-index:500; background:var(--ink-3); border:1px solid var(--line-strong); border-radius:var(--radius-sm); padding:12px 16px; display:flex; align-items:center; gap:10px; font-size:13px; font-weight:500; color:var(--cream); box-shadow:var(--shadow); transition:transform .4s cubic-bezier(0.16,1,0.3,1); pointer-events:none; max-width:90%; }
+#toast.active { transform:translateX(-50%) translateY(0); pointer-events:auto; }
+#toast .toastIcon { font-size:18px; flex-shrink:0; }
+#toast.toastSuccess { border-color:var(--success); }
+#toast.toastDanger { border-color:var(--danger); }
+#toast.toastInfo { border-color:var(--info); }
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn { from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
+.fadeIn { animation:fadeIn .3s ease-out both; }
+@keyframes slideUp { from{ transform:translateY(100%); } to{ transform:translateY(0); } }
+.slideUp { animation:slideUp .35s cubic-bezier(0.16,1,0.3,1) both; }
+@keyframes pulseRing { 0%{ transform:scale(0.8); opacity:1; } 100%{ transform:scale(2.2); opacity:0; } }
+.pulseRing::after { content:''; position:absolute; inset:-4px; border-radius:50%; border:2px solid var(--danger); animation:pulseRing 1.5s infinite; }
+
+/* ===== REDUCED MOTION ===== */
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--ink-4); border-radius:2px; }
+
+/* ===== MAP POPUP ===== */
+.leaflet-popup-content-wrapper { background:var(--ink-3); color:var(--cream); border:1px solid var(--line); border-radius:var(--radius-sm); }
+.leaflet-popup-tip { background:var(--ink-3); border:1px solid var(--line); }
+.leaflet-popup-content { margin:10px 14px; font-family:var(--font); font-size:13px; }
+
+/* ===== TEMP MARKER ===== */
+.tempMarker { border:2px dashed var(--flare) !important; animation:none; }
+</style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- Login Overlay -->
+  <div id="login-overlay">
+    <div class="loginLogo">NeedNear</div>
+    <div class="loginSub">Get help nearby. Fast.</div>
+    <div class="loginVersion">NeedNear v2.0</div>
+    <button class="btnGoogle" id="btnGoogle" aria-label="Sign in with Google">
+      <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Sign in with Google
+    </button>
+    <div class="loginError" id="loginError"></div>
+    <div class="loginTerms">By continuing, you agree to our <a href="#">Terms</a> & <a href="#">Privacy</a>.</div>
+  </div>
+
+  <!-- Location Overlay -->
+  <div id="location-overlay">
+    <div class="locLogo">NeedNear</div>
+    <div class="locSub">We need your location to show nearby requests and helpers. You can skip this and set it manually.</div>
+    <div class="locButtons" id="locButtons">
+      <button class="btnPrimary" id="btnEnableLoc">Enable GPS Location</button>
+      <button class="btnSecondary" id="btnDetectNetwork">Detect via Network</button>
+    </div>
+    <div class="locSearch">
+      <div class="locLabel">Search your city / address</div>
+      <div class="locInputWrap">
+        <input type="text" id="locSearchInput" placeholder="e.g. Mumbai, Bandra West..." aria-label="Search address">
+        <button class="btnSearch" id="btnSearchAddress">Search</button>
+      </div>
+    </div>
+    <div class="locResults" id="locResults"></div>
+    <button class="btnSecondary" id="btnSkipLoc" style="margin-top:auto;">Continue without location</button>
+  </div>
+
+  <!-- Map -->
+  <div id="map"></div>
+
+  <!-- Topbar -->
+  <div id="topbar">
+    <div class="logo">NeedNear</div>
+    <div class="searchWrap">
+      <input type="text" id="searchInput" placeholder="Search requests..." autocomplete="off" aria-label="Search requests">
+      <div class="searchClear" id="searchClear">&#x2715;</div>
+      <div class="searchCount" id="searchCount">0</div>
+    </div>
+    <button class="avatarBtn" id="avatarBtn" aria-label="Profile"><img id="topbarAvatar" src="" alt=""></button>
+  </div>
+
+  <!-- Search Overlay -->
+  <div id="searchOverlay">
+    <div class="searchHeader">
+      <button class="backBtn" id="searchBack">&#x2190;</button>
+      <input type="text" id="searchOverlayInput" placeholder="Search requests, categories..." autocomplete="off">
+    </div>
+    <div class="searchResults" id="searchResults"></div>
+  </div>
+
+  <!-- Radius Pill -->
+  <div id="radiuspill">Within 5 km</div>
+
+  <!-- Recenter -->
+  <button id="recenter" aria-label="Recenter map">&#x26F3;</button>
+
+  <!-- No Markers -->
+  <div id="no-markers">
+    <div class="nmIcon">&#x1F4ED;</div>
+    <div class="nmTitle">No requests nearby</div>
+    <div class="nmSub">Be the first to post a request in this area or increase your search radius.</div>
+  </div>
+
+  <!-- FAB -->
+  <button id="fab" aria-label="New request">+</button>
+
+  <!-- Navbar -->
+  <div id="navbar">
+    <div class="navItem active" data-screen="map" aria-label="Map">
+      <div class="navIcon">&#x1F5FA;</div>
+      <div>Map</div>
+    </div>
+    <div class="navItem" data-screen="requests" aria-label="Requests">
+      <div class="navIcon">&#x1F4CB;</div>
+      <div>Requests</div>
+      <div class="navBadge" id="reqBadge">0</div>
+    </div>
+    <div class="navItem" data-screen="chats" aria-label="Chats">
+      <div class="navIcon">&#x1F4AC;</div>
+      <div>Chats</div>
+      <div class="navBadge" id="chatBadge">0</div>
+    </div>
+    <div class="navItem" data-screen="profile" aria-label="Profile">
+      <div class="navIcon">&#x1F464;</div>
+      <div>Profile</div>
+    </div>
+  </div>
+
+  <!-- Requests Screen -->
+  <div class="screen" id="requestsScreen">
+    <div id="filterBar"></div>
+    <div id="requestsList"></div>
+    <div id="myRequestsWrap">
+      <div style="font-size:12px;font-weight:700;color:var(--cream-mid);text-transform:uppercase;letter-spacing:0.8px;margin:20px 0 10px;">My Requests</div>
+      <div id="myRequestsList"></div>
+    </div>
+  </div>
+
+  <!-- Chats Screen -->
+  <div class="screen" id="chatsScreen">
+    <div id="chatsList"></div>
+  </div>
+
+  <!-- Profile Screen -->
+  <div class="screen" id="profileScreen">
+    <div class="profHeader">
+      <img id="profPhoto" src="" alt="">
+      <div class="profName" id="profName">Guest</div>
+      <div class="profEmail" id="profEmail"></div>
+      <div class="profRating" id="profRating"><span id="profStars">&#x2606;&#x2606;&#x2606;&#x2606;&#x2606;</span> <span id="profRatingNum">0.0</span></div>
+    </div>
+    <div class="profStats">
+      <div class="statBox"><div class="statNum" id="statReqs">0</div><div class="statLabel">Requests</div></div>
+      <div class="statBox"><div class="statNum" id="statHelp">0</div><div class="statLabel">Helped</div></div>
+      <div class="statBox"><div class="statNum" id="statRating">0.0</div><div class="statLabel">Rating</div></div>
+    </div>
+    <div class="profMenu">
+      <div class="menuItem" id="menuSettings"><div class="menuIcon">&#x2699;</div><div class="menuText">Settings</div><div class="menuArrow">&#x203A;</div></div>
+      <div class="menuItem" id="menuMyReqs"><div class="menuIcon">&#x1F4CB;</div><div class="menuText">My Requests</div><div class="menuArrow">&#x203A;</div></div>
+      <div class="menuItem" id="menuShare"><div class="menuIcon">&#x1F4E4;</div><div class="menuText">Share App</div><div class="menuArrow">&#x203A;</div></div>
+      <div class="menuItem" id="menuAbout"><div class="menuIcon">&#x1F6C8;</div><div class="menuText">About</div><div class="menuArrow">&#x203A;</div></div>
+      <div class="menuItem" id="menuLogout"><div class="menuIcon">&#x1F6AA;</div><div class="menuText">Log Out</div><div class="menuArrow">&#x203A;</div></div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet -->
+  <div id="sheet-backdrop"></div>
+  <div id="sheet">
+    <div class="sheetHandle"></div>
+    <button class="sheetClose" id="sheetClose" aria-label="Close">&#x2715;</button>
+    <div class="sheetScroll">
+      <div class="sheetHead" id="sheetHead">
+        <img id="sheetAvatar" src="" alt="">
+        <div class="sheetMeta">
+          <div class="sheetName" id="sheetName"></div>
+          <div class="sheetTime" id="sheetTime"></div>
+        </div>
+      </div>
+      <div id="sheetUrgentBadge" style="display:none;margin-bottom:8px;">
+        <span class="tag urgent">&#x26A0; URGENT</span>
+      </div>
+      <div class="sheetTitle" id="sheetTitle"></div>
+      <div class="sheetSub" id="sheetSub"></div>
+      <div class="sheetPrice" id="sheetPrice"></div>
+      <div class="sheetExtra" id="sheetExtra" style="display:none;"></div>
+      <div class="sheetTags" id="sheetTags"></div>
+      <div class="sheetStatus" id="sheetStatus" style="display:none;">
+        <div class="stLabel">Status</div>
+        <div class="stTimeline" id="stTimeline"></div>
+      </div>
+      <div class="sheetOtp" id="sheetOtp" style="display:none;">
+        <div class="otpLabel">Meetup OTP</div>
+        <div class="otpCode" id="otpCode"></div>
+        <div class="otpHint">Share this code when you meet</div>
+      </div>
+      <div class="sheetHelper" id="sheetHelper" style="display:none;">
+        <img id="sheetHelperImg" src="" alt="">
+        <div>
+          <div class="hhName" id="sheetHelperName"></div>
+          <div class="hhMeta" id="sheetHelperMeta"></div>
+        </div>
+        <div class="hhBadge" id="sheetHelperBadge" style="display:none;">Top Helper</div>
+      </div>
+      <div class="sheetNav" id="sheetNav" style="display:none;">
+        <button id="sheetNavBtn">Navigate to location</button>
+      </div>
+      <div class="sheetActions" id="sheetActions"></div>
+    </div>
+  </div>
+
+  <!-- Composer -->
+  <div id="composerWrap">
+    <div class="compHeader">
+      <button class="backBtn" id="compBack">&#x2190;</button>
+      <div class="compTitle">New Request</div>
+    </div>
+    <div class="compBody">
+      <div class="field">
+        <div class="fieldLabel">Category</div>
+        <select id="compCat"></select>
+      </div>
+      <div class="field">
+        <div class="fieldLabel">Custom category (optional)</div>
+        <input type="text" id="compCustomCat" placeholder="e.g. Electric Guitar Lessons">
+      </div>
+      <div class="field">
+        <div class="fieldLabel">Title</div>
+        <input type="text" id="compTitle" placeholder="e.g. Need a ride to airport">
+      </div>
+      <div class="field">
+        <div class="fieldLabel">Description</div>
+        <textarea id="compSub" placeholder="Describe what you need..."></textarea>
+      </div>
+      <div class="field">
+        <div class="fieldLabel">Price</div>
+        <div class="priceRow">
+          <select id="compType"><option value="fixed">Fixed</option><option value="hourly">Hourly</option><option value="negotiable">Negotiable</option></select>
+          <input type="text" id="compPrice" placeholder="e.g. 500 or Best offer">
+        </div>
+      </div>
+      <div class="field">
+        <div class="fieldLabel">Preferred time</div>
+        <input type="text" id="compTime" placeholder="e.g. Today 5 PM, Tomorrow morning">
+      </div>
+      <div class="field">
+        <div class="fieldLabel">Extra details</div>
+        <textarea id="compExtra" placeholder="Any other info..."></textarea>
+      </div>
+      <div class="field">
+        <div class="urgentRow" id="urgentRow">
+          <input type="checkbox" id="compUrgent">
+          <label for="compUrgent">&#x26A0; Urgent request</label>
+        </div>
+      </div>
+    </div>
+    <div class="compFooter">
+      <button class="btnPrimary" id="compSubmit">Post Request</button>
+    </div>
+  </div>
+
+  <!-- Offer Composer -->
+  <div id="offerWrap">
+    <div class="offerHeader">
+      <button class="backBtn" id="offerBack">&#x2190;</button>
+      <div class="offerTitle">Send Offer</div>
+    </div>
+    <div class="offerBody">
+      <div class="offerReq">
+        <div class="orTitle" id="offerReqTitle"></div>
+        <div class="orSub" id="offerReqSub"></div>
+      </div>
+      <div class="offerOtp" id="offerOtpBox" style="display:none;">
+        <div class="otpLabel">Meetup OTP</div>
+        <div class="otpCode" id="offerOtpCode"></div>
+        <div class="otpHint">Share this code when you meet</div>
+      </div>
+      <div class="otpVerify" id="offerOtpVerify" style="display:none;">
+        <input type="text" id="offerOtpInput" placeholder="0000" maxlength="4" inputmode="numeric">
+        <button id="btnVerifyOtp">Verify</button>
+      </div>
+      <div class="field">
+        <div class="fieldLabel">Your offer / message</div>
+        <textarea id="offerMsg" placeholder="Hi, I can help with this. I'm available at..."></textarea>
+      </div>
+    </div>
+    <div class="offerFooter">
+      <button class="btnPrimary" id="offerSubmit">Send Offer</button>
+    </div>
+  </div>
+
+  <!-- Thread Overlay -->
+  <div id="threadOverlay">
+    <div class="threadHeader">
+      <button class="backBtn" id="threadBack">&#x2190;</button>
+      <div class="threadInfo">
+        <div class="threadName" id="threadName"></div>
+        <div class="threadMeta" id="threadMeta"></div>
+      </div>
+      <img class="threadAvatar" id="threadAvatar" src="" alt="">
+    </div>
+    <div class="threadBody" id="threadBody"></div>
+    <div class="threadFooter">
+      <input type="text" id="threadInput" placeholder="Type a message..." autocomplete="off">
+      <button class="sendBtn" id="threadSend" aria-label="Send">&#x27A4;</button>
+    </div>
+  </div>
+
+  <!-- Settings Overlay -->
+  <div id="settings-overlay">
+    <div class="setHeader">
+      <button class="backBtn" id="setBack">&#x2190;</button>
+      <div class="setTitle">Settings</div>
+    </div>
+    <div class="setBody" id="setBody"></div>
+  </div>
+
+  <!-- Rating Overlay -->
+  <div id="rating-overlay">
+    <div class="ratingBox">
+      <div class="ratingTitle" id="ratingTitle">Rate your experience</div>
+      <div class="ratingSub" id="ratingSub">How did it go?</div>
+      <div class="starsRow" id="ratingStars">
+        <div class="star" data-v="1"><svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></div>
+        <div class="star" data-v="2"><svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></div>
+        <div class="star" data-v="3"><svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></div>
+        <div class="star" data-v="4"><svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></div>
+        <div class="star" data-v="5"><svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></div>
+      </div>
+      <textarea id="ratingComment" placeholder="Leave a comment (optional)"></textarea>
+      <div class="ratingActions">
+        <button class="btnSecondary" id="ratingSkip">Skip</button>
+        <button class="btnPrimary" id="ratingSubmit">Submit Rating</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Location Pill -->
+  <div id="manual-loc-pill">
+    <div class="pillText">Set as my location?</div>
+    <div class="pillActions">
+      <button class="btnYes" id="pillYes">Yes</button>
+      <button class="btnNo" id="pillNo">No</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"><div class="toastIcon" id="toastIcon">&#x1F4E2;</div><div id="toastText">Notification</div></div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, collection, addDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, serverTimestamp, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD3RfMc0iT52R6AaC6Y3Dek9g2rFnYvqD4",
+  authDomain: "neednear-10.firebaseapp.com",
+  projectId: "neednear-10",
+  storageBucket: "neednear-10.appspot.com",
+  messagingSenderId: "104053074224",
+  appId: "1:104053074224:web:7e5e5e5e5e5e5e5e5e5e5e"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
+provider.addScope('email');
+provider.addScope('profile');
+
+/* ===== HANDLE REDIRECT RETURN (before onAuthStateChanged) ===== */
+getRedirectResult(auth).then(async (result) => {
+  if (result && result.user) {
+    const userRef = doc(db, 'users', result.user.uid);
+    const userSnap = await getDoc(userRef);
+    if (!userSnap.exists()) {
+      await setDoc(userRef, {
+        uid: result.user.uid, name: result.user.displayName || 'User', email: result.user.email || '',
+        photo: result.user.photoURL || '', createdAt: serverTimestamp()
+      });
+    }
+  }
+}).catch((err) => {
+  if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
+    console.error('[NeedNear] Redirect result error:', err.code, err.message);
+    const el = document.getElementById('loginError');
+    if (el) el.textContent = 'Could not sign in: ' + (err.message || err.code);
+  }
+});
+
+window.auth = auth;
+window.db = db;
+window.GoogleAuthProvider = GoogleAuthProvider;
+window.signInWithPopup = signInWithPopup;
+window.signInWithRedirect = signInWithRedirect;
+window.onAuthStateChanged = onAuthStateChanged;
+window.signOut = signOut;
+window.doc = doc;
+window.setDoc = setDoc;
+window.getDoc = getDoc;
+window.collection = collection;
+window.addDoc = addDoc;
+window.updateDoc = updateDoc;
+window.deleteDoc = deleteDoc;
+window.onSnapshot = onSnapshot;
+window.query = query;
+window.where = where;
+window.orderBy = orderBy;
+window.serverTimestamp = serverTimestamp;
+window.getDocs = getDocs;
+window.writeBatch = writeBatch;
+
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    window.currentUser = user;
+    const userRef = doc(db, 'users', user.uid);
+    const userSnap = await getDoc(userRef);
+    if (!userSnap.exists()) {
+      await setDoc(userRef, {
+        uid: user.uid, name: user.displayName || 'User', email: user.email || '',
+        photo: user.photoURL || '', createdAt: serverTimestamp()
+      });
+    }
+    document.getElementById('login-overlay').style.display = 'none';
+    document.getElementById('location-overlay').classList.add('active');
+    if (window.onLogin) window.onLogin(user);
+  } else {
+    window.currentUser = null;
+    document.getElementById('login-overlay').style.display = 'flex';
+    document.getElementById('location-overlay').classList.remove('active');
+  }
+});
+
+/* ===== ROBUST GOOGLE SIGN-IN ===== */
+async function signInWithGoogle() {
+  const btn = document.getElementById('btnGoogle');
+  const errEl = document.getElementById('loginError');
+  if (!btn) return;
+
+  const originalHTML = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Signing in...';
+  if (errEl) errEl.textContent = '';
+
+  try {
+    const result = await signInWithPopup(auth, provider);
+    // Success — onAuthStateChanged will handle the UI transition
+    return result;
+  } catch (e) {
+    console.error('[NeedNear] Sign-in error:', e.code, e.message);
+
+    // User cancelled — no error needed
+    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') {
+      btn.disabled = false;
+      btn.innerHTML = originalHTML;
+      return;
+    }
+
+    // Popup blocked or unsupported environment — fall back to redirect
+    const redirectCodes = [
+      'auth/popup-blocked',
+      'auth/web-storage-unsupported',
+      'auth/operation-not-supported-in-this-environment'
+    ];
+    if (redirectCodes.includes(e.code)) {
+      try {
+        await signInWithRedirect(auth, provider);
+        return; // Page will navigate away
+      } catch (e2) {
+        if (errEl) errEl.textContent = 'Could not sign in: ' + (e2.message || e2.code);
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+        return;
+      }
+    }
+
+    // Unauthorized domain — specific helpful message
+    if (e.code === 'auth/unauthorized-domain') {
+      if (errEl) {
+        errEl.innerHTML = 'This domain is not authorized for Google sign-in. Add it in <a href="https://console.firebase.google.com/" target="_blank" style="color:var(--flare)">Firebase Console</a> &rarr; Authentication &rarr; Settings &rarr; Authorized domains.';
+      }
+      btn.disabled = false;
+      btn.innerHTML = originalHTML;
+      return;
+    }
+
+    // Network error
+    if (e.code === 'auth/network-request-failed') {
+      if (errEl) errEl.textContent = 'Network error. Check your internet connection and try again.';
+      btn.disabled = false;
+      btn.innerHTML = originalHTML;
+      return;
+    }
+
+    // All other errors
+    if (errEl) errEl.textContent = 'Could not sign in: ' + (e.message || e.code);
+    btn.disabled = false;
+    btn.innerHTML = originalHTML;
+  }
+}
+
+document.getElementById('btnGoogle').addEventListener('click', signInWithGoogle);
+</script>
+
+<script>
+(function(){
+'use strict';
+
+/* ===== CONSTANTS & CATEGORIES ===== */
+const CATEGORIES = [
+  { id:'ride', name:'Ride', color:'#E24B4A', icon:'&#x1F697;' },
+  { id:'barber', name:'Barber', color:'#378ADD', icon:'&#x1F488;' },
+  { id:'food', name:'Food', color:'#8B5A2B', icon:'&#x1F37D;' },
+  { id:'mechanic', name:'Mechanic', color:'#EF9F27', icon:'&#x1F527;' },
+  { id:'electric', name:'Electric', color:'#D85A30', icon:'&#x1F50C;' },
+  { id:'plumber', name:'Plumber', color:'#2C2C2A', icon:'&#x1F6B0;' },
+  { id:'tutor', name:'Tutor', color:'#7F77DD', icon:'&#x1F4DA;' },
+  { id:'doctor', name:'Doctor', color:'#D4537E', icon:'&#x2695;' },
+  { id:'delivery', name:'Delivery', color:'#4CAF50', icon:'&#x1F4E6;' },
+  { id:'cleaning', name:'Cleaning', color:'#00BCD4', icon:'&#x1F9F9;' },
+  { id:'moving', name:'Moving', color:'#795548', icon:'&#x1F69A;' },
+  { id:'repair', name:'Repair', color:'#607D8B', icon:'&#x1F6E0;' },
+  { id:'it', name:'IT Support', color:'#3F51B5', icon:'&#x1F4BB;' },
+  { id:'pet', name:'Pet Care', color:'#FF9800', icon:'&#x1F415;' },
+  { id:'event', name:'Event Help', color:'#E91E63', icon:'&#x1F389;' },
+  { id:'fitness', name:'Fitness', color:'#009688', icon:'&#x1F4AA;' },
+];
+const STATUS_ORDER = ['open','accepted','en_route','arrived','working','done','cancelled'];
+const STATUS_LABELS = { open:'Open', accepted:'Accepted', en_route:'En Route', arrived:'Arrived', working:'Working', done:'Done', cancelled:'Cancelled' };
+const defaultSettings = {
+  autoDetectLocation:true, notifications:{ newOffers:true, messages:true, statusUpdates:true },
+  emergencyContact:{ name:'', phone:'' }, defaultRadius:5, language:'en', sosEnabled:true
+};
+
+/* ===== STATE ===== */
+let map, userLocation=null, isManualLocation=false, tempMarker=null, selectedReq=null, currentScreen='map', activeChatId=null, searchQuery='', searchDebounce=null, settings={...defaultSettings}, unreadChats=0, unsubscribers=[];
+const allRequests=[], allChats=[];
+const db = window.db;
+const auth = window.auth;
+
+/* ===== UTILITIES ===== */
+function getCat(id){ return CATEGORIES.find(c=>c.id===id)||{name:id||'Other',color:'#888',icon:'&#x1F4CC;'}; }
+function escapeHtml(t){ const d=document.createElement('div'); d.textContent=t; return d.innerHTML; }
+function distanceKm(lat1,lng1,lat2,lng2){ const R=6371; const dLat=(lat2-lat1)*Math.PI/180; const dLng=(lng2-lng1)*Math.PI/180; const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2; return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)); }
+function timeAgo(ts){ if(!ts) return 'now'; const d=(ts.toDate?ts.toDate():new Date(ts))-new Date(); const s=Math.round(-d/1000); if(s<60) return 'now'; if(s<3600) return Math.floor(s/60)+'m'; if(s<86400) return Math.floor(s/3600)+'h'; return Math.floor(s/86400)+'d'; }
+function uuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{ const r=Math.random()*16|0; return (c=='x'?r:(r&0x3|0x8)).toString(16); }); }
+function toast(text, type='info', icon='&#x1F4E2;'){ const t=document.getElementById('toast'); t.className=''; t.classList.add('active', 'toast'+type.charAt(0).toUpperCase()+type.slice(1)); document.getElementById('toastText').textContent=text; document.getElementById('toastIcon').innerHTML=icon; setTimeout(()=>t.classList.remove('active'), 3500); }
+function loadSettings(){ try{ const raw=localStorage.getItem('nn_settings'); if(raw){ settings={...defaultSettings, ...JSON.parse(raw)}; } }catch(e){} }
+function saveSettings(){ localStorage.setItem('nn_settings', JSON.stringify(settings)); }
+
+/* ===== MAP ===== */
+function initMap(){ if(map) return; map = L.map('map',{ zoomControl:false, attributionControl:false }); L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{ maxZoom:19 }).addTo(map); map.setView([20.5937,78.9629],5); map.on('click', onMapClick); }
+function onMapClick(e){ if(tempMarker){ map.removeLayer(tempMarker); tempMarker=null; } const el=document.createElement('div'); el.className='tempMarker'; el.style.cssText='width:16px;height:16px;border-radius:50%;background:var(--flare);border:2px dashed #fff;box-shadow:0 0 8px rgba(255,87,34,0.5);'; tempMarker = L.marker(e.latlng, { icon: L.divIcon({className:'', html:el.outerHTML, iconSize:[16,16], iconAnchor:[8,8] }) }).addTo(map); document.getElementById('manual-loc-pill').classList.add('active'); window._tempLatLng = e.latlng; }
+function setManualLocation(){ if(!window._tempLatLng) return; userLocation = { lat: window._tempLatLng.lat, lng: window._tempLatLng.lng }; isManualLocation = true; map.setView([userLocation.lat, userLocation.lng], 15); document.getElementById('manual-loc-pill').classList.remove('active'); if(tempMarker){ map.removeLayer(tempMarker); tempMarker=null; } renderMarkers(); toast('Location set manually', 'success'); }
+function clearTempLocation(){ document.getElementById('manual-loc-pill').classList.remove('active'); if(tempMarker){ map.removeLayer(tempMarker); tempMarker=null; } window._tempLatLng=null; }
+function startLiveLocation(){ if(!navigator.geolocation) return; navigator.geolocation.getCurrentPosition(pos=>{ userLocation={lat:pos.coords.latitude, lng:pos.coords.longitude}; isManualLocation=false; map.setView([userLocation.lat,userLocation.lng],14); renderMarkers(); document.getElementById('location-overlay').classList.remove('active'); toast('Location detected', 'success'); }, err=>{ console.log('GPS error', err); toast('GPS failed. Try network detection.', 'danger'); }, {enableHighAccuracy:true, timeout:10000}); }
+function detectViaNetwork(){ fetch('https://ipapi.co/json/').then(r=>r.json()).then(data=>{ if(data.latitude && data.longitude){ userLocation={lat:data.latitude, lng:data.longitude}; isManualLocation=false; map.setView([userLocation.lat,userLocation.lng],12); renderMarkers(); document.getElementById('location-overlay').classList.remove('active'); toast('Location detected via network: '+(data.city||''), 'success'); } else { throw new Error('No lat/lng'); } }).catch(()=>{ toast('Network detection failed. Try searching.', 'danger'); }); }
+function searchAddress(){ const q=document.getElementById('locSearchInput').value.trim(); if(!q) return; fetch('https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(q)+'&format=json&limit=5', { headers:{'User-Agent':'NeedNear/2.0'} }).then(r=>r.json()).then(data=>{ const container=document.getElementById('locResults'); container.innerHTML=''; if(!data.length){ container.innerHTML='<div class="locEmpty">No results found</div>'; return; } data.forEach(place=>{ const div=document.createElement('div'); div.className='locItem'; div.innerHTML='<div class="locName">'+escapeHtml(place.display_name)+'</div><div class="locDetail">Use this location</div>'; div.addEventListener('click',()=>{ userLocation={lat:parseFloat(place.lat), lng:parseFloat(place.lon)}; isManualLocation=true; map.setView([userLocation.lat,userLocation.lng],15); renderMarkers(); document.getElementById('location-overlay').classList.remove('active'); toast('Location set', 'success'); }); container.appendChild(div); }); }).catch(()=>{ toast('Search failed. Try again.', 'danger'); }); }
+function skipLocation(){ document.getElementById('location-overlay').classList.remove('active'); toast('You can set location anytime in Settings', 'info'); }
+function recenterMap(){ if(userLocation){ map.setView([userLocation.lat,userLocation.lng],15); } else { toast('Location not set', 'danger'); } }
+
+/* ===== MARKERS & FILTERS ===== */
+function buildPin(cat, urgent){ const c=getCat(cat); const color=c.color; const pulse=urgent ? 'class="pulseRing" style="position:relative;"' : ''; return '<div '+pulse+' style="width:28px;height:28px;border-radius:50%;background:'+color+';border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;">'+c.icon+'</div>'; }
+let markersLayer = null;
+function renderMarkers(){ if(!map) return; if(!markersLayer) markersLayer = L.layerGroup().addTo(map); markersLayer.clearLayers(); const filtered = getFilteredRequests(); let visible=0; filtered.forEach(req=>{ if(!req.lat || !req.lng) return; const marker = L.marker([req.lat, req.lng], { icon: L.divIcon({ className:'', html: buildPin(req.cat, req.urgent), iconSize:[28,28], iconAnchor:[14,14] }) }).addTo(markersLayer); marker.on('click', ()=> openSheet(req)); visible++; }); if(userLocation){ L.circleMarker([userLocation.lat, userLocation.lng], { radius:6, fillColor:'#378ADD', color:'#fff', weight:2, opacity:1, fillOpacity:1 }).addTo(markersLayer); } document.getElementById('no-markers').style.display = (visible===0 && allRequests.length>0) ? 'block' : 'none'; }
+function getFilteredRequests(){ let res = allRequests.slice(); if(searchQuery){ const q=searchQuery.toLowerCase(); res = res.filter(r=> (r.title||'').toLowerCase().includes(q) || (r.sub||'').toLowerCase().includes(q) || (r.customCat||'').toLowerCase().includes(q) || getCat(r.cat).name.toLowerCase().includes(q) ); } const activeCat = document.querySelector('#filterBar .fChip.active'); if(activeCat && activeCat.dataset.id){ const cid=activeCat.dataset.id; if(cid!=='all') res = res.filter(r=>r.cat===cid); } if(userLocation){ const rKm = settings.defaultRadius || 5; res = res.filter(r=> r.lat && r.lng && distanceKm(userLocation.lat, userLocation.lng, r.lat, r.lng) <= rKm ); } res.sort((a,b)=>{ if(!!b.urgent - !!a.urgent) return b.urgent - a.urgent; return (b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0); }); return res; }
+function renderFilters(){ const bar=document.getElementById('filterBar'); bar.innerHTML='<div class="fChip active" data-id="all">All</div>'; CATEGORIES.forEach(c=>{ bar.innerHTML += '<div class="fChip" data-id="'+c.id+'"><span class="fDot" style="background:'+c.color+'"></span>'+c.name+'</div>'; }); bar.querySelectorAll('.fChip').forEach(chip=>{ chip.addEventListener('click',()=>{ bar.querySelectorAll('.fChip').forEach(c=>c.classList.remove('active')); chip.classList.add('active'); renderMarkers(); renderRequestsScreen(); }); }); }
+
+/* ===== SEARCH ===== */
+function onSearchInput(){ searchQuery = document.getElementById('searchInput').value.trim(); document.getElementById('searchClear').classList.toggle('visible', !!searchQuery); document.getElementById('searchCount').classList.toggle('visible', !!searchQuery); const c = getFilteredRequests().length; document.getElementById('searchCount').textContent = c; renderMarkers(); renderRequestsScreen(); if(searchQuery) document.getElementById('searchOverlay').classList.add('active'); else document.getElementById('searchOverlay').classList.remove('active'); }
+function clearSearch(){ document.getElementById('searchInput').value=''; document.getElementById('searchOverlayInput').value=''; onSearchInput(); }
+function openSearchOverlay(){ document.getElementById('searchOverlay').classList.add('active'); document.getElementById('searchOverlayInput').value = document.getElementById('searchInput').value; document.getElementById('searchOverlayInput').focus(); renderSearchResults(); }
+function renderSearchResults(){ const q = document.getElementById('searchOverlayInput').value.trim().toLowerCase(); const container = document.getElementById('searchResults'); container.innerHTML=''; if(!q){ container.innerHTML='<div class="emptyState">Start typing to search requests</div>'; return; } const res = allRequests.filter(r=> (r.title||'').toLowerCase().includes(q) || (r.sub||'').toLowerCase().includes(q) || (r.customCat||'').toLowerCase().includes(q) || getCat(r.cat).name.toLowerCase().includes(q) ); if(!res.length){ container.innerHTML='<div class="emptyState">No requests match "'+escapeHtml(q)+'"</div>'; return; } res.forEach(r=>{ const div=document.createElement('div'); div.className='resultItem'; div.innerHTML='<div class="rTitle">'+escapeHtml(r.title)+'</div><div class="rMeta">'+getCat(r.cat).name+' &middot; '+escapeHtml(r.sub||'').substring(0,60)+'...</div>'; div.addEventListener('click',()=>{ openSheet(r); document.getElementById('searchOverlay').classList.remove('active'); }); container.appendChild(div); }); }
+
+/* ===== BOTTOM SHEET ===== */
+function openSheet(req){ selectedReq = req; const sheet = document.getElementById('sheet'); const backdrop = document.getElementById('sheet-backdrop'); const c = getCat(req.cat); document.getElementById('sheetAvatar').src = req.posterPhoto || ''; document.getElementById('sheetName').textContent = req.posterName || 'Anonymous'; document.getElementById('sheetTime').textContent = timeAgo(req.createdAt); document.getElementById('sheetTitle').textContent = req.title; document.getElementById('sheetSub').textContent = req.sub || ''; document.getElementById('sheetPrice').textContent = (req.price ? (req.type==='hourly' ? '&#x20B9;'+req.price+'/hr' : '&#x20B9;'+req.price) : 'Negotiable'); document.getElementById('sheetExtra').style.display = req.extra ? 'block' : 'none'; document.getElementById('sheetExtra').textContent = req.extra || ''; document.getElementById('sheetUrgentBadge').style.display = req.urgent ? 'block' : 'none'; const tags = document.getElementById('sheetTags'); tags.innerHTML = '<span class="tag" style="background:'+c.color+'20;color:'+c.color+';border-color:'+c.color+'40;">'+c.icon+' '+c.name+'</span>' + (req.customCat ? '<span class="tag">'+escapeHtml(req.customCat)+'</span>' : '') + (req.preferredTime ? '<span class="tag">&#x23F0; '+escapeHtml(req.preferredTime)+'</span>' : ''); if(req.urgent) tags.innerHTML += '<span class="tag urgent">&#x26A0; URGENT</span>'; renderStatusTimeline(req.status); const otpBox = document.getElementById('sheetOtp'); const otpCode = document.getElementById('otpCode'); if(req.status && req.status !== 'open' && req.status !== 'cancelled'){ const chat = allChats.find(ch=>ch.requestId===req.id); if(chat && chat.otp){ otpBox.style.display='block'; otpCode.textContent = chat.otp; } else { otpBox.style.display='none'; } } else { otpBox.style.display='none'; } const helperBox = document.getElementById('sheetHelper'); if(req.acceptedBy && req.status && req.status !== 'open'){ helperBox.style.display='flex'; document.getElementById('sheetHelperName').textContent = req.acceptedByName || 'Helper'; document.getElementById('sheetHelperMeta').textContent = 'Assigned helper'; const chat = allChats.find(ch=>ch.requestId===req.id); document.getElementById('sheetHelperImg').src = chat?.helperPhoto || ''; const badge = document.getElementById('sheetHelperBadge'); badge.style.display = 'none'; } else { helperBox.style.display='none'; } const nav = document.getElementById('sheetNav'); nav.style.display = (req.lat && req.lng) ? 'flex' : 'none'; document.getElementById('sheetNavBtn').onclick = ()=>{ const url = 'https://www.google.com/maps/dir/?api=1&destination='+req.lat+','+req.lng; window.open(url, '_blank'); }; renderSheetActions(req); backdrop.classList.add('open'); sheet.classList.add('open'); }
+function closeSheet(){ document.getElementById('sheet-backdrop').classList.remove('open'); document.getElementById('sheet').classList.remove('open'); selectedReq=null; }
+function renderStatusTimeline(status){ const st = document.getElementById('sheetStatus'); if(!status || status==='open'){ st.style.display='none'; return; } st.style.display='block'; const container = document.getElementById('stTimeline'); container.innerHTML=''; const idx = STATUS_ORDER.indexOf(status); STATUS_ORDER.forEach((s,i)=>{ if(s==='cancelled') return; const dot = document.createElement('div'); dot.className='stDot'; if(i<=idx) dot.classList.add('done'); if(i===idx) dot.classList.add('active'); container.appendChild(dot); if(i < STATUS_ORDER.length-2){ const line = document.createElement('div'); line.className='stLine'; if(i < idx) line.classList.add('done'); container.appendChild(line); } }); }
+function renderSheetActions(req){ const box = document.getElementById('sheetActions'); box.innerHTML=''; const me = window.currentUser?.uid; const isOwner = req.uid === me; const isAccepted = req.status && req.status !== 'open' && req.status !== 'cancelled'; const status = req.status || 'open';
+
+if(status === 'done' || status === 'cancelled'){ box.innerHTML += '<button class="btnSecondary" onclick="closeSheet()">Close</button>'; return; }
+
+if(isOwner){ if(status === 'open'){ box.innerHTML += '<button class="btnDanger" id="sheetDelete">Delete</button>'; } else if(status === 'accepted'){ box.innerHTML += '<button class="btnPrimary" id="sheetStatusBtn">Mark as En Route</button><button class="btnDanger" id="sheetCancel">Cancel</button>'; } else if(status === 'en_route'){ box.innerHTML += '<button class="btnPrimary" id="sheetStatusBtn">Mark as Arrived</button><button class="btnDanger" id="sheetCancel">Cancel</button>'; } else if(status === 'arrived'){ box.innerHTML += '<button class="btnPrimary" id="sheetStatusBtn">Mark as Working</button><button class="btnDanger" id="sheetCancel">Cancel</button>'; } else if(status === 'working'){ box.innerHTML += '<button class="btnSuccess" id="sheetStatusBtn">Mark as Done</button><button class="btnDanger" id="sheetCancel">Cancel</button>'; } } else { if(status === 'open'){ box.innerHTML += '<button class="btnPrimary" id="sheetOffer">Send Offer</button>'; } else if(status === 'accepted'){ box.innerHTML += '<button class="btnPrimary" id="sheetStatusBtn">Mark as En Route</button>'; } else if(status === 'en_route'){ box.innerHTML += '<button class="btnPrimary" id="sheetStatusBtn">Mark as Arrived</button>'; } else if(status === 'arrived'){ box.innerHTML += '<button class="btnPrimary" id="sheetStatusBtn">Mark as Working</button>'; } else if(status === 'working'){ box.innerHTML += '<button class="btnSuccess" id="sheetStatusBtn">Mark as Done</button>'; } }
+
+if(isOwner && status !== 'open' && status !== 'done' && status !== 'cancelled'){ box.innerHTML += '<button class="btnSecondary" id="sheetChat">Chat</button>'; } else if(!isOwner && isAccepted){ box.innerHTML += '<button class="btnSecondary" id="sheetChat">Chat</button>'; }
+
+box.innerHTML += '<button class="btnSOS" id="sheetSOS">SOS</button><button class="btnSecondary" id="sheetShare">Share</button>';
+
+setTimeout(()=>{
+  const btnChat = document.getElementById('sheetChat'); if(btnChat) btnChat.addEventListener('click', ()=>{ const chat = allChats.find(ch=>ch.requestId===req.id); if(chat) openThread(chat.id); else toast('Chat not available yet', 'danger'); });
+  const btnOffer = document.getElementById('sheetOffer'); if(btnOffer) btnOffer.addEventListener('click', ()=> openOfferComposer(req));
+  const btnStatus = document.getElementById('sheetStatusBtn'); if(btnStatus) btnStatus.addEventListener('click', ()=> advanceStatus(req));
+  const btnCancel = document.getElementById('sheetCancel'); if(btnCancel) btnCancel.addEventListener('click', ()=> updateReqStatus(req.id, 'cancelled'));
+  const btnDelete = document.getElementById('sheetDelete'); if(btnDelete) btnDelete.addEventListener('click', ()=>{ if(confirm('Delete this request?')){ window.deleteDoc(window.doc(window.db,'requests',req.id)); closeSheet(); toast('Request deleted', 'success'); } });
+  const btnSOS = document.getElementById('sheetSOS'); if(btnSOS) btnSOS.addEventListener('click', ()=> handleSOS(req));
+  const btnShare = document.getElementById('sheetShare'); if(btnShare) btnShare.addEventListener('click', ()=> shareRequest(req));
+}, 0); }
+
+function advanceStatus(req){ const next = { open:'accepted', accepted:'en_route', en_route:'arrived', arrived:'working', working:'done' }; const n = next[req.status]; if(n) updateReqStatus(req.id, n); }
+function updateReqStatus(reqId, status){ window.updateDoc(window.doc(window.db,'requests',reqId), { status: status, updatedAt: window.serverTimestamp() }).then(()=>{ toast('Status updated to '+STATUS_LABELS[status], 'success'); if(status==='done'){ openRating(reqId); } }).catch(()=> toast('Failed to update status', 'danger')); }
+function handleSOS(req){ if(settings.emergencyContact && settings.emergencyContact.phone){ window.location.href = 'tel:'+settings.emergencyContact.phone; } else { toast('Add emergency contact in Settings first', 'danger'); } }
+function shareRequest(req){ const text = 'I'm using NeedNear for '+getCat(req.cat).name+'. Location: https://maps.google.com/?q='+req.lat+','+req.lng+' . Status: '+(STATUS_LABELS[req.status]||'Open')+'. Helper: '+(req.acceptedByName||'Not assigned')+'.'; if(navigator.share){ navigator.share({ title:req.title, text:text }).catch(()=>{}); } else { navigator.clipboard.writeText(text).then(()=> toast('Copied to clipboard', 'success')).catch(()=> toast('Failed to copy', 'danger')); } }
+
+/* ===== COMPOSER ===== */
+function openComposer(){ document.getElementById('composerWrap').classList.add('active'); const sel = document.getElementById('compCat'); sel.innerHTML = CATEGORIES.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join(''); }
+function closeComposer(){ document.getElementById('composerWrap').classList.remove('active'); }
+async function submitRequest(){ const me = window.currentUser; if(!me) return; const cat = document.getElementById('compCat').value; const title = document.getElementById('compTitle').value.trim(); if(!title){ toast('Title is required', 'danger'); return; } const data = { uid: me.uid, posterName: me.displayName || 'User', posterPhoto: me.photoURL || '', cat: cat, customCat: document.getElementById('compCustomCat').value.trim(), title: title, sub: document.getElementById('compSub').value.trim(), price: document.getElementById('compPrice').value.trim(), extra: document.getElementById('compExtra').value.trim(), type: document.getElementById('compType').value, preferredTime: document.getElementById('compTime').value.trim(), urgent: document.getElementById('compUrgent').checked, status: 'open', lat: userLocation ? userLocation.lat : null, lng: userLocation ? userLocation.lng : null, createdAt: window.serverTimestamp() }; try { await window.addDoc(window.collection(window.db,'requests'), data); closeComposer(); toast('Request posted!', 'success'); document.getElementById('compTitle').value=''; document.getElementById('compSub').value=''; document.getElementById('compPrice').value=''; document.getElementById('compExtra').value=''; document.getElementById('compCustomCat').value=''; document.getElementById('compTime').value=''; document.getElementById('compUrgent').checked=false; } catch(e){ toast('Failed to post', 'danger'); } }
+
+/* ===== OFFERS & CHAT ===== */
+function openOfferComposer(req){ selectedReq = req; document.getElementById('offerWrap').classList.add('active'); document.getElementById('offerReqTitle').textContent = req.title; document.getElementById('offerReqSub').textContent = req.sub || 'No description'; document.getElementById('offerMsg').value = ''; document.getElementById('offerOtpBox').style.display='none'; document.getElementById('offerOtpVerify').style.display='none'; }
+function closeOfferComposer(){ document.getElementById('offerWrap').classList.remove('active'); }
+async function sendOffer(){ const me = window.currentUser; if(!me || !selectedReq) return; const msg = document.getElementById('offerMsg').value.trim(); if(!msg){ toast('Enter a message', 'danger'); return; } const chatId = selectedReq.id + '_' + me.uid; const chatRef = window.doc(window.db,'chats',chatId); const chatSnap = await window.getDoc(chatRef); const otp = Math.floor(1000 + Math.random()*9000); if(!chatSnap.exists()){ const chatData = { requestId: selectedReq.id, requestTitle: selectedReq.title, cat: selectedReq.cat, customCat: selectedReq.customCat || '', requesterUid: selectedReq.uid, requesterName: selectedReq.posterName || 'User', requesterPhoto: selectedReq.posterPhoto || '', helperUid: me.uid, helperName: me.displayName || 'Helper', helperPhoto: me.photoURL || '', participants: [selectedReq.uid, me.uid], createdAt: window.serverTimestamp(), lastMessage: msg, lastSender: me.uid, lastTime: window.serverTimestamp(), otp: otp, status: 'accepted' }; await window.setDoc(chatRef, chatData); } else { await window.updateDoc(chatRef, { lastMessage: msg, lastSender: me.uid, lastTime: window.serverTimestamp() }); } const msgRef = window.collection(window.db,'chats',chatId,'messages'); await window.addDoc(msgRef, { senderUid: me.uid, senderName: me.displayName || 'Helper', text: msg, createdAt: window.serverTimestamp(), type: 'offer' }); await window.updateDoc(window.doc(window.db,'requests',selectedReq.id), { status: 'accepted', acceptedBy: me.uid, acceptedByName: me.displayName || 'Helper', acceptedAt: window.serverTimestamp() }); closeOfferComposer(); toast('Offer sent!', 'success'); }
+
+/* ===== THREAD ===== */
+async function openThread(chatId){ activeChatId = chatId; const chat = allChats.find(c=>c.id===chatId); if(!chat) return; document.getElementById('threadOverlay').classList.add('active'); const me = window.currentUser?.uid; const other = chat.requesterUid === me ? { name: chat.helperName, photo: chat.helperPhoto, uid: chat.helperUid } : { name: chat.requesterName, photo: chat.requesterPhoto, uid: chat.requesterUid }; document.getElementById('threadName').textContent = other.name; document.getElementById('threadAvatar').src = other.photo || ''; document.getElementById('threadMeta').innerHTML = '<span class="threadStars" id="threadStars"></span> Online'; document.getElementById('threadBody').innerHTML = '<div class="msgSystem">Loading messages...</div>'; renderThreadMessages(chatId); loadUserRating(other.uid, 'threadStars'); }
+function closeThread(){ document.getElementById('threadOverlay').classList.remove('active'); activeChatId=null; }
+async function sendThreadMessage(){ const me = window.currentUser; if(!me || !activeChatId) return; const input = document.getElementById('threadInput'); const text = input.value.trim(); if(!text) return; input.value=''; const msgRef = window.collection(window.db,'chats',activeChatId,'messages'); await window.addDoc(msgRef, { senderUid: me.uid, senderName: me.displayName || 'User', text: text, createdAt: window.serverTimestamp() }); await window.updateDoc(window.doc(window.db,'chats',activeChatId), { lastMessage: text, lastSender: me.uid, lastTime: window.serverTimestamp() }); renderThreadMessages(activeChatId); }
+function renderThreadMessages(chatId){ const container = document.getElementById('threadBody'); const me = window.currentUser?.uid; window.getDocs(window.query(window.collection(window.db,'chats',chatId,'messages'), window.orderBy('createdAt','asc'))).then(snap=>{ container.innerHTML=''; if(snap.empty){ container.innerHTML='<div class="msgSystem">No messages yet. Say hello!</div>'; return; } snap.forEach(d=>{ const m=d.data(); const div=document.createElement('div'); div.className='msgBubble ' + (m.senderUid===me?'me':'them'); div.innerHTML = escapeHtml(m.text) + '<div class="msgTime">'+timeAgo(m.createdAt)+'</div>'; container.appendChild(div); }); container.scrollTop = container.scrollHeight; }).catch(()=>{}); }
+
+/* ===== RATING ===== */
+let currentRatingReqId = null; let currentRatingValue = 0; let currentRatingTo = null;
+function openRating(reqId){ currentRatingReqId = reqId; const req = allRequests.find(r=>r.id===reqId); if(!req) return; const me = window.currentUser?.uid; currentRatingTo = req.uid === me ? req.acceptedBy : req.uid; currentRatingValue = 0; updateRatingStars(0); document.getElementById('ratingComment').value=''; document.getElementById('rating-overlay').classList.add('active'); document.getElementById('ratingTitle').textContent = 'Rate your experience'; document.getElementById('ratingSub').textContent = req.uid === me ? 'Rate the helper' : 'Rate the requester'; }
+function closeRating(){ document.getElementById('rating-overlay').classList.remove('active'); currentRatingReqId=null; currentRatingValue=0; currentRatingTo=null; }
+function updateRatingStars(v){ currentRatingValue = v; document.querySelectorAll('#ratingStars .star').forEach(s=>{ const sv = parseInt(s.dataset.v); s.classList.toggle('filled', sv <= v); }); }
+async function submitRating(){ if(currentRatingValue === 0){ toast('Please select a rating', 'danger'); return; } if(!currentRatingTo || !currentRatingReqId) return; const data = { from: window.currentUser.uid, to: currentRatingTo, requestId: currentRatingReqId, rating: currentRatingValue, comment: document.getElementById('ratingComment').value.trim(), createdAt: window.serverTimestamp() }; try { await window.addDoc(window.collection(window.db,'ratings'), data); closeRating(); toast('Rating submitted!', 'success'); } catch(e){ toast('Failed to submit rating', 'danger'); } }
+async function loadUserRating(uid, elId){ if(!uid) return; try { const snap = await window.getDocs(window.query(window.collection(window.db,'ratings'), window.where('to','==',uid))); let total=0, count=0; snap.forEach(d=>{ const r=d.data(); if(r.rating){ total+=r.rating; count++; } }); const avg = count ? (total/count).toFixed(1) : '0.0'; const stars = count ? '&#x2605;'.repeat(Math.round(total/count)) + '&#x2606;'.repeat(5-Math.round(total/count)) : '&#x2606;&#x2606;&#x2606;&#x2606;&#x2606;'; const el = document.getElementById(elId); if(el) el.innerHTML = stars + ' <span style="color:var(--cream-mid);font-size:12px;">'+avg+'</span>'; } catch(e){} }
+
+/* ===== SCREENS ===== */
+function switchScreen(name){ currentScreen = name; document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.querySelectorAll('.navItem').forEach(n=>n.classList.toggle('active', n.dataset.screen===name)); if(name==='map'){ document.getElementById('map').style.zIndex='1'; } else { document.getElementById('map').style.zIndex='0'; document.getElementById(name+'Screen').classList.add('active'); } if(name==='requests') renderRequestsScreen(); if(name==='chats') renderChatsScreen(); if(name==='profile') renderProfileScreen(); }
+function renderRequestsScreen(){ const list = document.getElementById('requestsList'); const myList = document.getElementById('myRequestsList'); const filtered = getFilteredRequests(); const me = window.currentUser?.uid; list.innerHTML = ''; filtered.filter(r=>r.uid!==me).forEach((req,i)=>{ const c=getCat(req.cat); const div=document.createElement('div'); div.className='reqCard fadeIn'; div.style.animationDelay=(i*0.05)+'s'; div.innerHTML = (req.urgent?'<div class="urgentPulse"></div><div class="urgentBadge">URGENT</div>':'') + '<div class="reqHeader"><img src="'+(req.posterPhoto||'')+'" alt=""><div class="reqMeta"><div class="reqName">'+escapeHtml(req.posterName||'Anonymous')+'</div><div class="reqTime">'+timeAgo(req.createdAt)+'</div></div></div><div class="reqCat" style="color:'+c.color+'">'+c.icon+' '+c.name+'</div><div class="reqTitle">'+escapeHtml(req.title)+'</div><div class="reqSub">'+escapeHtml(req.sub||'')+'</div><div class="reqFooter"><div class="reqPrice">'+(req.price?(req.type==='hourly'?'&#x20B9;'+req.price+'/hr':'&#x20B9;'+req.price):'Negotiable')+'</div><div class="reqDist">'+(userLocation&&req.lat&&req.lng?distanceKm(userLocation.lat,userLocation.lng,req.lat,req.lng).toFixed(1)+' km':'')+'</div></div>'; div.addEventListener('click',()=>openSheet(req)); list.appendChild(div); }); myList.innerHTML = ''; const myReqs = allRequests.filter(r=>r.uid===me).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)); if(!myReqs.length){ myList.innerHTML = '<div style="text-align:center;padding:20px;color:var(--cream-mid);font-size:13px;">No requests yet</div>'; } myReqs.forEach(req=>{ const div=document.createElement('div'); div.className='myReqCard'; div.innerHTML = '<div class="myReqTop"><div class="myReqTitle">'+escapeHtml(req.title)+'</div><div class="myReqStatus reqStatus '+(req.status||'open')+'">'+(STATUS_LABELS[req.status]||'Open')+'</div></div><div class="myReqMeta">'+getCat(req.cat).name+' &middot; '+timeAgo(req.createdAt)+'</div><div class="myReqActions">'+(req.status==='open'?'<button class="btnDanger" onclick="deleteMyReq(''+req.id+'')">Delete</button>':'<button class="btnSecondary" onclick="openChatForReq(''+req.id+'')">Chat</button>')+'</div>'; myList.appendChild(div); }); }
+function renderChatsScreen(){ const list = document.getElementById('chatsList'); const me = window.currentUser?.uid; const myChats = allChats.filter(c=>c.participants && c.participants.includes(me)).sort((a,b)=>(b.lastTime?.toMillis?.()||0)-(a.lastTime?.toMillis?.()||0)); list.innerHTML = ''; if(!myChats.length){ list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--cream-mid);font-size:14px;">No conversations yet. Send an offer to start chatting.</div>'; return; } myChats.forEach(chat=>{ const other = chat.requesterUid === me ? { name: chat.helperName, photo: chat.helperPhoto, uid: chat.helperUid } : { name: chat.requesterName, photo: chat.requesterPhoto, uid: chat.requesterUid }; const div=document.createElement('div'); div.className='chatItem'; div.innerHTML = '<img src="'+(other.photo||'')+'" alt=""><div class="chatBody"><div class="chatName">'+escapeHtml(other.name)+'</div><div class="chatPreview">'+(chat.lastMessage||'')+'</div></div><div class="chatRight"><div class="chatTime">'+timeAgo(chat.lastTime)+'</div></div>'; div.addEventListener('click',()=>openThread(chat.id)); list.appendChild(div); }); }
+async function renderProfileScreen(){ const me = window.currentUser; if(!me) return; document.getElementById('profPhoto').src = me.photoURL || ''; document.getElementById('profName').textContent = me.displayName || 'User'; document.getElementById('profEmail').textContent = me.email || ''; const myReqs = allRequests.filter(r=>r.uid===me.uid); const helped = allRequests.filter(r=>r.acceptedBy===me.uid); document.getElementById('statReqs').textContent = myReqs.length; document.getElementById('statHelp').textContent = helped.length; loadUserRating(me.uid, 'profStars'); const snap = await window.getDocs(window.query(window.collection(window.db,'ratings'), window.where('to','==',me.uid))); let total=0, count=0; snap.forEach(d=>{ const r=d.data(); if(r.rating){ total+=r.rating; count++; } }); const avg = count ? (total/count).toFixed(1) : '0.0'; document.getElementById('statRating').textContent = avg; document.getElementById('profRatingNum').textContent = avg; }
+function deleteMyReq(id){ if(!confirm('Delete this request?')) return; window.deleteDoc(window.doc(window.db,'requests',id)).then(()=>toast('Deleted','success')).catch(()=>toast('Failed','danger')); }
+function openChatForReq(reqId){ const chat = allChats.find(c=>c.requestId===reqId); if(chat) openThread(chat.id); else toast('No chat yet', 'danger'); }
+
+/* ===== SETTINGS ===== */
+function openSettings(){ document.getElementById('settings-overlay').classList.add('active'); renderSettings(); }
+function closeSettings(){ document.getElementById('settings-overlay').classList.remove('active'); }
+function renderSettings(){ const me = window.currentUser; const container = document.getElementById('setBody'); container.innerHTML = ''; 
+let html = '<div class="setSection"><div class="setAccount"><img src="'+(me?.photoURL||'')+'" alt=""><div class="setAccInfo"><div class="setAccName">'+(me?.displayName||'User')+'</div><div class="setAccEmail">'+(me?.email||'')+'</div></div></div><div class="setRow"><div class="setRowLeft"><div class="setRowLabel">Edit Profile</div></div><button class="setBtn" onclick="editProfileName()">Edit</button></div></div>';
+html += '<div class="setSection"><div class="setSecTitle">Location</div><div class="setRow"><div class="setRowLeft"><div class="setRowLabel">Auto-detect location</div><div class="setRowSub">Use GPS to find you automatically</div></div><div class="toggle '+(settings.autoDetectLocation?'on':'')+'" id="togAutoLoc" onclick="toggleSetting('autoDetectLocation')"><div class="toggleKnob"></div></div></div><div class="setRow"><div class="setRowLeft"><div class="setRowLabel">Current location</div><div class="setRowSub">'+(userLocation?(isManualLocation?'Manual: ':'Auto: ')+userLocation.lat.toFixed(4)+', '+userLocation.lng.toFixed(4):'Not set')+'</div></div></div></div>';
+html += '<div class="setSection"><div class="setSecTitle">Notifications</div><div class="setRow"><div class="setRowLeft"><div class="setRowLabel">New offers</div></div><div class="toggle '+(settings.notifications.newOffers?'on':'')+'" onclick="toggleNotif('newOffers')"><div class="toggleKnob"></div></div></div><div class="setRow"><div class="setRowLeft"><div class="setRowLabel">New messages</div></div><div class="toggle '+(settings.notifications.messages?'on':'')+'" onclick="toggleNotif('messages')"><div class="toggleKnob"></div></div></div><div class="setRow"><div class="setRowLeft"><div class="setRowLabel">Status updates</div></div><div class="toggle '+(settings.notifications.statusUpdates?'on':'')+'" onclick="toggleNotif('statusUpdates')"><div class="toggleKnob"></div></div></div></div>';
+html += '<div class="setSection"><div class="setSecTitle">Safety</div><div class="setRow"><div class="setRowLeft"><div class="setRowLabel">Emergency Contact</div><div class="setRowSub">'+(settings.emergencyContact.name||'Not set')+' '+(settings.emergencyContact.phone||'')+'</div></div><button class="setBtn" onclick="editEmergencyContact()">Edit</button></div><div class="setRow"><div class="setRowLeft"><div class="setRowLabel">SOS Button</div></div><div class="toggle '+(settings.sosEnabled?'on':'')+'" onclick="toggleSetting('sosEnabled')"><div class="toggleKnob"></div></div></div></div>';
+html += '<div class="setSection"><div class="setSecTitle">Preferences</div><div class="setRow"><div class="setRowLeft"><div class="setRowLabel">Default search radius</div></div><select onchange="setRadius(this.value)"><option value="2" '+(settings.defaultRadius==2?'selected':'')+'>2 km</option><option value="5" '+(settings.defaultRadius==5?'selected':'')+'>5 km</option><option value="10" '+(settings.defaultRadius==10?'selected':'')+'>10 km</option><option value="15" '+(settings.defaultRadius==15?'selected':'')+'>15 km</option><option value="25" '+(settings.defaultRadius==25?'selected':'')+'>25 km</option></select></div><div class="setRow"><div class="setRowLeft"><div class="setRowLabel">Language</div></div><select disabled><option>English</option></select></div></div>';
+html += '<div class="setSection"><div class="setSecTitle">About</div><div class="setAbout"><p><strong>NeedNear v2.0</strong></p><p>Get help nearby. Fast, safe, and local.</p><p style="margin-top:8px;"><a href="#">Privacy Policy</a> &middot; <a href="#">Terms of Service</a></p></div></div>';
+html += '<div class="setSection"><div class="setSecTitle">Support</div><div class="setRow"><button class="setBtn" onclick="toast('Coming soon','info')">Report a bug</button><button class="setBtn" onclick="toast('Coming soon','info')">Contact support</button></div></div>';
+html += '<div class="setSection setDanger"><div class="setSecTitle">Danger Zone</div><div class="setRow"><button class="setBtn danger" onclick="clearChatHistory()">Clear all chat history</button></div><div class="setRow"><button class="setBtn danger" onclick="logout()">Log out</button></div></div>';
+container.innerHTML = html; }
+function toggleSetting(key){ settings[key] = !settings[key]; saveSettings(); renderSettings(); }
+function toggleNotif(key){ settings.notifications[key] = !settings.notifications[key]; saveSettings(); renderSettings(); }
+function setRadius(v){ settings.defaultRadius = parseInt(v); saveSettings(); renderMarkers(); renderRequestsScreen(); toast('Radius updated', 'success'); }
+function editProfileName(){ const name = prompt('Enter your name:', window.currentUser?.displayName || ''); if(name && window.currentUser){ window.updateDoc(window.doc(window.db,'users',window.currentUser.uid), { name: name }).then(()=>{ toast('Profile updated', 'success'); renderSettings(); }).catch(()=>toast('Failed','danger')); } }
+function editEmergencyContact(){ const name = prompt('Emergency contact name:', settings.emergencyContact.name || ''); if(name===null) return; const phone = prompt('Emergency contact phone:', settings.emergencyContact.phone || ''); if(phone===null) return; settings.emergencyContact = { name, phone }; saveSettings(); renderSettings(); toast('Emergency contact saved', 'success'); }
+function clearChatHistory(){ if(!confirm('Clear all chat history from this device?')) return; localStorage.removeItem('nn_chat_cache'); toast('Chat history cleared', 'success'); }
+function logout(){ window.signOut(window.auth).then(()=>{ toast('Logged out', 'success'); closeSettings(); }).catch(()=>toast('Failed','danger')); }
+
+/* ===== LISTENERS ===== */
+function setupFirestoreListeners(){ const me = window.currentUser?.uid; if(!me) return; unsubscribers.forEach(u=>u()); unsubscribers=[]; const reqUnsub = window.onSnapshot(window.query(window.collection(window.db,'requests'), window.orderBy('createdAt','desc')), snap=>{ allRequests.length=0; snap.forEach(d=>{ const r=d.data(); r.id=d.id; allRequests.push(r); }); renderMarkers(); if(currentScreen==='requests') renderRequestsScreen(); updateBadge(); }); unsubscribers.push(reqUnsub); const myReqUnsub = window.onSnapshot(window.query(window.collection(window.db,'requests'), window.where('uid','==',me), window.orderBy('createdAt','desc')), snap=>{ if(currentScreen==='requests') renderRequestsScreen(); }); unsubscribers.push(myReqUnsub); const chatUnsub = window.onSnapshot(window.query(window.collection(window.db,'chats'), window.where('participants','array-contains',me), window.orderBy('lastTime','desc')), snap=>{ allChats.length=0; let unread=0; snap.forEach(d=>{ const c=d.data(); c.id=d.id; allChats.push(c); if(c.lastSender!==me && !c.readBy?.includes(me)) unread++; }); unreadChats = unread; if(currentScreen==='chats') renderChatsScreen(); updateBadge(); }); unsubscribers.push(chatUnsub); }
+function updateBadge(){ const chatBadge = document.getElementById('chatBadge'); chatBadge.textContent = unreadChats; chatBadge.classList.toggle('visible', unreadChats>0); }
+
+/* ===== EVENT LISTENERS ===== */
+document.getElementById('btnEnableLoc').addEventListener('click', startLiveLocation);
+document.getElementById('btnDetectNetwork').addEventListener('click', detectViaNetwork);
+document.getElementById('btnSearchAddress').addEventListener('click', searchAddress);
+document.getElementById('locSearchInput').addEventListener('keydown', e=>{ if(e.key==='Enter') searchAddress(); });
+document.getElementById('btnSkipLoc').addEventListener('click', skipLocation);
+document.getElementById('pillYes').addEventListener('click', setManualLocation);
+document.getElementById('pillNo').addEventListener('click', clearTempLocation);
+document.getElementById('recenter').addEventListener('click', recenterMap);
+document.getElementById('fab').addEventListener('click', openComposer);
+document.getElementById('compBack').addEventListener('click', closeComposer);
+document.getElementById('compSubmit').addEventListener('click', submitRequest);
+document.getElementById('offerBack').addEventListener('click', closeOfferComposer);
+document.getElementById('offerSubmit').addEventListener('click', sendOffer);
+document.getElementById('sheetClose').addEventListener('click', closeSheet);
+document.getElementById('sheet-backdrop').addEventListener('click', closeSheet);
+document.getElementById('threadBack').addEventListener('click', closeThread);
+document.getElementById('threadSend').addEventListener('click', sendThreadMessage);
+document.getElementById('threadInput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendThreadMessage(); });
+document.getElementById('setBack').addEventListener('click', closeSettings);
+document.getElementById('ratingSkip').addEventListener('click', closeRating);
+document.getElementById('ratingSubmit').addEventListener('click', submitRating);
+document.querySelectorAll('#ratingStars .star').forEach(s=>{ s.addEventListener('click', ()=>updateRatingStars(parseInt(s.dataset.v))); });
+document.querySelectorAll('.navItem').forEach(n=>{ n.addEventListener('click', ()=>switchScreen(n.dataset.screen)); });
+document.getElementById('avatarBtn').addEventListener('click', ()=>switchScreen('profile'));
+document.getElementById('menuSettings').addEventListener('click', openSettings);
+document.getElementById('menuMyReqs').addEventListener('click', ()=>switchScreen('requests'));
+document.getElementById('menuLogout').addEventListener('click', logout);
+document.getElementById('searchInput').addEventListener('focus', openSearchOverlay);
+document.getElementById('searchInput').addEventListener('input', ()=>{ clearTimeout(searchDebounce); searchDebounce = setTimeout(onSearchInput, 300); });
+document.getElementById('searchClear').addEventListener('click', clearSearch);
+document.getElementById('searchBack').addEventListener('click', ()=>{ document.getElementById('searchOverlay').classList.remove('active'); });
+document.getElementById('searchOverlayInput').addEventListener('input', renderSearchResults);
+document.getElementById('menuShare').addEventListener('click', ()=>{ if(navigator.share){ navigator.share({ title:'NeedNear', text:'Check out NeedNear - get help nearby!' }).catch(()=>{}); } else { navigator.clipboard.writeText('https://neednear.app').then(()=>toast('Link copied','success')); } });
+window.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeSheet(); closeThread(); closeComposer(); closeOfferComposer(); closeSettings(); closeRating(); document.getElementById('searchOverlay').classList.remove('active'); } });
+window.addEventListener('resize', ()=>{ if(map) map.invalidateSize(); });
+
+/* ===== INIT ===== */
+loadSettings();
+initMap();
+renderFilters();
+window.onLogin = function(user){ setupFirestoreListeners(); document.getElementById('topbarAvatar').src = user.photoURL || ''; document.getElementById('topbarAvatar').style.display = user.photoURL ? 'block' : 'none'; };
+
+})();
+</script>
+</body>
+</html>
